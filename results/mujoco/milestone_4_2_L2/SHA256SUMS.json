@@ -1,0 +1,45 @@
+{
+  "evaluation_40.csv": {
+    "sha256": "1505fdc3baa2d0119cb1dc28c8a5df2fb988e3bad54920aa412c7e5a91ceff15",
+    "bytes": 7036
+  },
+  "evaluation_40.json": {
+    "sha256": "4e571a139994321f79804ff382edfbd0691c630bbe7a3289e19b0d1c17a3d68c",
+    "bytes": 25311
+  },
+  "evaluation_summary.json": {
+    "sha256": "ba4d682ba9c3ec16106cc4016c9bb1321a6ac689911ab7102a4e981ec9035bb4",
+    "bytes": 1951
+  },
+  "train_config.json": {
+    "sha256": "f942f84215e76a7953f343f7777b80e057cef370489db31800089a4c1bdfc934",
+    "bytes": 584
+  },
+  "train_train_manifest.json": {
+    "sha256": "73ebdefccbe6d5d3b5f17e9724045d34d3f5e628d7deebf3ca24e3ee4fe5d26e",
+    "bytes": 1590
+  },
+  "train_periodic_eval.json": {
+    "sha256": "8bfb3f0e02866113d05f99f4d537a16710b63855655fb9e873c41dc9837bf747",
+    "bytes": 754
+  },
+  "checkpoint_best_by_eval.zip": {
+    "sha256": "c575768ecd2e60e6c547ee5a88b58ab3771ed9e5a2433d73153a434fa9269c99",
+    "bytes": 1841366,
+    "source": "results/runs/m4_L2_seed101/best_by_eval.zip"
+  },
+  "checkpoint_model_m4_L2_seed101.zip": {
+    "sha256": "30028f5012c8f07413ce1cae7a83a434c2152268aac5e8afe48b2e261e5b7d03",
+    "bytes": 1841366,
+    "source": "results/runs/m4_L2_seed101/model_m4_L2_seed101.zip"
+  },
+  "checkpoint_stage0_L2_184320steps.zip": {
+    "sha256": "b429e33830e5dc11f4a1cf46ad7b296308e6c4a6e9c5684d9f4f7addcda942df",
+    "bytes": 1841366,
+    "source": "results/runs/m4_L2_seed101/stage0_L2_184320steps.zip"
+  },
+  "L1_reference_summary.json": {
+    "sha256": "7595e49063327293e957fb3126de6d85795a2a0c846919e144bb934bf9934429",
+    "bytes": 851
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "tag": "m44_p0_L2ckpt_on_L2",
+  "algo": "PPO",
+  "model": "results/runs/m4_L2_seed101/model_m4_L2_seed101.zip",
+  "protocol": {
+    "dr": "lateral",
+    "lateral_max_mm": 2.0,
+    "friction": null,
+    "episodes_per_cell": 40,
+    "seed0": 15000,
+    "max_steps": 100,
+    "deterministic": true,
+    "levels": [
+      "L2"
+    ],
+    "variants": [
+      "chamfer",
+      "flat"
+    ]
+  },
+  "n": 80,
+  "success": 80,
+  "success_rate": 1.0,
+  "wilson95": [
+    0.9542,
+    1.0
+  ],
+  "cells": {
+    "L2_chamfer": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "steps": {
+        "n": 40,
+        "mean": 13.0,
+        "p50": 13.0,
+        "p90": 13.0,
+        "max": 13.0
+      },
+      "total_reward": {
+        "n": 40,
+        "mean": 62.4397,
+        "p50": 62.4336,
+        "p90": 62.4839,
+        "max": 62.5023
+      },
+      "terminal_depth_mm": {
+        "n": 40,
+        "mean": 16.9431,
+        "p50": 16.9572,
+        "p90": 17.0009,
+        "max": 17.108
+      },
+      "max_depth_mm": {
+        "n": 40,
+        "mean": 16.9431,
+        "p50": 16.9572,
+        "p90": 17.0009,
+        "max": 17.108
+      },
+      "peak_force_n": {
+        "n": 40,
+        "mean": 0.6788,
+        "p50": 0.7076,
+        "p90": 0.8555,
+        "max": 0.9479
+      },
+      "peak_point_force_n": {
+        "n": 40,
+        "mean": 0.4459,
+        "p50": 0.4239,
+        "p90": 0.6067,
+        "max": 0.7752
+      },
+      "force_at_termination_n": {
+        "n": 40,
+        "mean": 0.6298,
+        "p50": 0.6788,
+        "p90": 0.8555,
+        "max": 0.9479
+      },
+      "force_integral_ns": {
+        "n": 40,
+        "mean": 0.0611,
+        "p50": 0.0647,
+        "p90": 0.0791,
+        "max": 0.0909
+      },
+      "tilt_first_contact_deg": {
+        "n": 35,
+        "mean": 3.0908,
+        "p50": 3.1131,
+        "p90": 3.1783,
+        "max": 3.2897
+      },
+      "tilt_episode_max_deg": {
+        "n": 40,
+        "mean": 5.0963,
+        "p50": 5.0921,
+        "p90": 5.2562,
+        "max": 5.3735
+      },
+      "max_penetration_mm": {
+        "n": 40,
+        "mean": 0.0969,
+        "p50": 0.1047,
+        "p90": 0.165,
+        "max": 0.2005
+      },
+      "initial_lateral_mm": {
+        "n": 40,
+        "mean": 0.9036,
+        "p50": 0.7996,
+        "p90": 1.8446,
+        "max": 1.9683
+      },
+      "reasons": {
+        "success": 40
+      }
+    },
+    "L2_flat": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "steps": {
+        "n": 40,
+        "mean": 13.0,
+        "p50": 13.0,
+        "p90": 13.0,
+        "max": 13.0
+      },
+      "total_reward": {
+        "n": 40,
+        "mean": 62.4398,
+        "p50": 62.4333,
+        "p90": 62.4906,
+        "max": 62.5036
+      },
+      "terminal_depth_mm": {
+        "n": 40,
+        "mean": 16.9701,
+        "p50": 16.9708,
+        "p90": 17.0403,
+        "max": 17.1035
+      },
+      "max_depth_mm": {
+        "n": 40,
+        "mean": 16.9701,
+        "p50": 16.9708,
+        "p90": 17.0403,
+        "max": 17.1035
+      },
+      "peak_force_n": {
+        "n": 40,
+        "mean": 0.6749,
+        "p50": 0.682,
+        "p90": 0.8102,
+        "max": 0.9144
+      },
+      "peak_point_force_n": {
+        "n": 40,
+        "mean": 0.4958,
+        "p50": 0.474,
+        "p90": 0.7445,
+        "max": 0.8457
+      },
+      "force_at_termination_n": {
+        "n": 40,
+        "mean": 0.6571,
+        "p50": 0.6818,
+        "p90": 0.8102,
+        "max": 0.9144
+      },
+      "force_integral_ns": {
+        "n": 40,
+        "mean": 0.0652,
+        "p50": 0.0633,
+        "p90": 0.0927,
+        "max": 0.0992
+      },
+      "tilt_first_contact_deg": {
+        "n": 35,
+        "mean": 3.0879,
+        "p50": 3.1167,
+        "p90": 3.2146,
+        "max": 3.3072
+      },
+      "tilt_episode_max_deg": {
+        "n": 40,
+        "mean": 5.0963,
+        "p50": 5.0921,
+        "p90": 5.2562,
+        "max": 5.3735
+      },
+      "max_penetration_mm": {
+        "n": 40,
+        "mean": 0.0895,
+        "p50": 0.0923,
+        "p90": 0.1625,
+        "max": 0.1846
+      },
+      "initial_lateral_mm": {
+        "n": 40,
+        "mean": 0.9036,
+        "p50": 0.7996,
+        "p90": 1.8446,
+        "max": 1.9683
+      },
+      "reasons": {
+        "success": 40
+      }
+    }
+  }
+}

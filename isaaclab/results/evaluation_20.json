@@ -1,0 +1,192 @@
+{
+ "summary": {
+  "ckpt": "logs/rl_games/Factory/2026-11-27_19-38-27/nn/Factory.pth",
+  "episodes": 20,
+  "successes": 19,
+  "success_rate": 0.95,
+  "mean_reward": 368.587,
+  "mean_steps": 149.0
+ },
+ "episodes": [
+  {
+   "episode_id": 0,
+   "reward_sum": 374.7438,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 33.534
+  },
+  {
+   "episode_id": 1,
+   "reward_sum": 389.9599,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 33.267
+  },
+  {
+   "episode_id": 2,
+   "reward_sum": 377.3955,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 31.76
+  },
+  {
+   "episode_id": 3,
+   "reward_sum": 393.9707,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.11
+  },
+  {
+   "episode_id": 4,
+   "reward_sum": 350.0963,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 31.993
+  },
+  {
+   "episode_id": 5,
+   "reward_sum": 381.5556,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.386
+  },
+  {
+   "episode_id": 6,
+   "reward_sum": 388.3658,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 31.959
+  },
+  {
+   "episode_id": 7,
+   "reward_sum": 390.9373,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.099
+  },
+  {
+   "episode_id": 8,
+   "reward_sum": 320.8609,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.573
+  },
+  {
+   "episode_id": 9,
+   "reward_sum": 380.6996,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.452
+  },
+  {
+   "episode_id": 10,
+   "reward_sum": 397.5688,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 31.92
+  },
+  {
+   "episode_id": 11,
+   "reward_sum": 376.3586,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 33.051
+  },
+  {
+   "episode_id": 12,
+   "reward_sum": 401.241,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.62
+  },
+  {
+   "episode_id": 13,
+   "reward_sum": 375.2013,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 31.422
+  },
+  {
+   "episode_id": 14,
+   "reward_sum": 382.8309,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.551
+  },
+  {
+   "episode_id": 15,
+   "reward_sum": 366.2112,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.363
+  },
+  {
+   "episode_id": 16,
+   "reward_sum": 402.6143,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.741
+  },
+  {
+   "episode_id": 17,
+   "reward_sum": 385.911,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 32.134
+  },
+  {
+   "episode_id": 18,
+   "reward_sum": 152.7391,
+   "steps": 149,
+   "success": false,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 49.218
+  },
+  {
+   "episode_id": 19,
+   "reward_sum": 382.4729,
+   "steps": 149,
+   "success": true,
+   "terminated": true,
+   "truncated": false,
+   "duration_s": 44.825
+  }
+ ]
+}

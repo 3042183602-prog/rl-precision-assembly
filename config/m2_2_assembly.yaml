@@ -1,0 +1,127 @@
+# M2.2 assembly scene, derived from M2.1.
+# The assembly table is brought closer and slightly higher so that the right
+# arm can perform a top grasp of the horizontal peg while keeping the default
+# robot pose clear of the table. M2.1 scene/config remain untouched.
+project:
+  name: ZERITH-H1-PRO M2.2 Assembly
+  stage: M2.2
+
+hardware:
+  enable_h1_sdk: false
+  enable_force_sensor: false
+
+paths:
+  robot_model: assets/upstream/adapter-robot-zerith-h1-pro/assets/mjcf/H1_PRO.xml
+  object_dir: assets/objects/m2_2
+  scene_out: assets/scenes/m2_2_assembly.xml
+  screenshot_dir: docs/screenshots/m2_2
+
+robot:
+  base_lift_m: 0.0240
+
+table:
+  size_x_m: 0.620
+  size_y_m: 0.550
+  height_m: 0.400
+  top_thickness_m: 0.030
+  leg_size_m: 0.040
+  leg_inset_m: 0.020
+  center_xy_m: [0.790, -0.040]
+  floor_gap_m: 0.0005
+  top_friction: [0.60, 0.005, 0.0001]
+  leg_friction: [0.45, 0.005, 0.0001]
+
+peg:
+  diameter_m: 0.010
+  length_m: 0.050
+  effective_insertion_m: 0.020
+  mass_kg: 0.031
+  initial_xy_m: [0.520, 0.060]
+  initial_axis: x
+  table_gap_m: 0.0005
+  friction: [0.40, 0.005, 0.0001]
+
+# Presentation fixture: the peg stands vertically in a loose bore of a slim
+# pedestal, so the right hand can pick it up with a top grasp (hand pointing
+# down) and carry it to the hole without re-orienting the wrist. The pedestal is
+# 30 mm wide, narrower than the 39 mm jaw opening, and its top is low enough
+# that the 34 mm thick finger pads stay clear of it while the peg is gripped.
+peg_holder:
+  outer_x_m: 0.030
+  outer_y_m: 0.030
+  outer_z_m: 0.090
+  hole_diameter_m: 0.013
+  hole_depth_m: 0.030
+  insertion_depth_m: 0.015
+  segments: 24
+  side_thickness_m: 0.006
+  table_gap_m: 0.0002
+  friction: [0.60, 0.005, 0.0001]
+
+hole:
+  outer_x_m: 0.060
+  outer_y_m: 0.060
+  outer_z_m: 0.030
+  hole_diameter_m: 0.0120
+  hole_depth_m: 0.020
+  center_xy_m: [0.520, -0.140]
+  segments: 32
+  side_thickness_m: 0.010
+  table_gap_m: 0.0002
+  friction: [0.40, 0.005, 0.0001]
+  wall_width_margin: 1.03
+
+cameras:
+  original_scene_camera: global_overview
+  global:
+    name: peg_in_hole_global
+    pos_m: [0.00, 2.20, 1.80]
+    target_m: [0.40, -0.18, 0.42]
+    fovy_deg: 45
+    width: 1280
+    height: 720
+  assembly:
+    name: peg_in_hole_assembly
+    pos_m: [0.82, -0.52, 0.74]
+    target_m: [0.54, -0.18, 0.43]
+    fovy_deg: 48
+    width: 1024
+    height: 768
+
+lights:
+  key:
+    pos: [-1.2, -1.5, 2.2]
+    dir: [1.0, 1.0, -1.0]
+    diffuse: [0.55, 0.55, 0.55]
+    specular: [0.25, 0.25, 0.25]
+    castshadow: true
+  fill:
+    pos: [1.5, -1.0, 1.8]
+    dir: [-1.0, 0.8, -1.0]
+    diffuse: [0.35, 0.35, 0.35]
+    specular: [0.15, 0.15, 0.15]
+    castshadow: false
+  rim:
+    pos: [0.0, 2.0, 1.8]
+    dir: [0.0, -1.0, -1.0]
+    diffuse: [0.25, 0.25, 0.25]
+    specular: [0.10, 0.10, 0.10]
+    castshadow: false
+  task:
+    pos: [0.54, -0.20, 1.30]
+    dir: [0.0, 0.0, -1.0]
+    diffuse: [0.45, 0.45, 0.45]
+    specular: [0.20, 0.20, 0.20]
+    castshadow: false
+
+validation:
+  duration_s: 10.0
+  max_initial_contact_force_n: 100.0
+  peg_stability_translation_m: 0.003
+  peg_stability_rotation_deg: 3.0
+  insertion_start_clearance_m: 0.005
+  insertion_settle_s: 3.0
+  lateral_offset_m: 0.005
+  lateral_settle_s: 2.0
+  insertion_min_depth_m: 0.015
+  camera_min_std: 8.0

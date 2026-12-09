@@ -1,0 +1,203 @@
+project:
+  name: ZERITH-H1-PRO M2.2.1 L1 (flat)
+  stage: M2.2.1
+hardware:
+  enable_h1_sdk: false
+  enable_force_sensor: false
+paths:
+  robot_model: assets/upstream/adapter-robot-zerith-h1-pro/assets/mjcf/H1_PRO.xml
+  object_dir: assets/objects/m2_2_1/L1_flat
+  scene_out: assets/scenes/m2_2_1_L1_flat.xml
+  screenshot_dir: docs/screenshots/m2_2_1/L1_flat
+robot:
+  base_lift_m: 0.024
+table:
+  size_x_m: 0.62
+  size_y_m: 0.55
+  height_m: 0.4
+  top_thickness_m: 0.03
+  leg_size_m: 0.04
+  leg_inset_m: 0.02
+  center_xy_m:
+  - 0.79
+  - -0.04
+  floor_gap_m: 0.0005
+  top_friction:
+  - 0.6
+  - 0.005
+  - 0.0001
+  leg_friction:
+  - 0.45
+  - 0.005
+  - 0.0001
+peg:
+  diameter_m: 0.01
+  length_m: 0.05
+  effective_insertion_m: 0.02
+  mass_kg: 0.031
+  initial_xy_m:
+  - 0.52
+  - 0.06
+  initial_axis: x
+  table_gap_m: 0.0005
+  friction:
+  - 0.4
+  - 0.005
+  - 0.0001
+peg_holder:
+  outer_x_m: 0.03
+  outer_y_m: 0.03
+  outer_z_m: 0.09
+  hole_diameter_m: 0.013
+  hole_depth_m: 0.03
+  insertion_depth_m: 0.015
+  segments: 24
+  side_thickness_m: 0.006
+  table_gap_m: 0.0002
+  friction:
+  - 0.6
+  - 0.005
+  - 0.0001
+hole:
+  outer_x_m: 0.06
+  outer_y_m: 0.06
+  outer_z_m: 0.05
+  hole_diameter_m: 0.016
+  hole_depth_m: 0.02
+  center_xy_m:
+  - 0.52
+  - -0.14
+  segments: 32
+  side_thickness_m: 0.01
+  table_gap_m: 0.0002
+  friction:
+  - 0.4
+  - 0.005
+  - 0.0001
+  wall_width_margin: 1.03
+  chamfer_mm: 0.0
+  chamfer_angle_deg: 45.0
+cameras:
+  original_scene_camera: global_overview
+  global:
+    name: peg_in_hole_global
+    pos_m:
+    - 0.0
+    - 2.2
+    - 1.8
+    target_m:
+    - 0.4
+    - -0.18
+    - 0.42
+    fovy_deg: 45
+    width: 1280
+    height: 720
+  assembly:
+    name: peg_in_hole_assembly
+    pos_m:
+    - 0.82
+    - -0.52
+    - 0.74
+    target_m:
+    - 0.54
+    - -0.18
+    - 0.43
+    fovy_deg: 48
+    width: 1024
+    height: 768
+lights:
+  key:
+    pos:
+    - -1.2
+    - -1.5
+    - 2.2
+    dir:
+    - 1.0
+    - 1.0
+    - -1.0
+    diffuse:
+    - 0.55
+    - 0.55
+    - 0.55
+    specular:
+    - 0.25
+    - 0.25
+    - 0.25
+    castshadow: true
+  fill:
+    pos:
+    - 1.5
+    - -1.0
+    - 1.8
+    dir:
+    - -1.0
+    - 0.8
+    - -1.0
+    diffuse:
+    - 0.35
+    - 0.35
+    - 0.35
+    specular:
+    - 0.15
+    - 0.15
+    - 0.15
+    castshadow: false
+  rim:
+    pos:
+    - 0.0
+    - 2.0
+    - 1.8
+    dir:
+    - 0.0
+    - -1.0
+    - -1.0
+    diffuse:
+    - 0.25
+    - 0.25
+    - 0.25
+    specular:
+    - 0.1
+    - 0.1
+    - 0.1
+    castshadow: false
+  task:
+    pos:
+    - 0.54
+    - -0.2
+    - 1.3
+    dir:
+    - 0.0
+    - 0.0
+    - -1.0
+    diffuse:
+    - 0.45
+    - 0.45
+    - 0.45
+    specular:
+    - 0.2
+    - 0.2
+    - 0.2
+    castshadow: false
+validation:
+  duration_s: 10.0
+  max_initial_contact_force_n: 100.0
+  peg_stability_translation_m: 0.003
+  peg_stability_rotation_deg: 3.0
+  insertion_start_clearance_m: 0.005
+  insertion_settle_s: 3.0
+  lateral_offset_m: 0.005
+  lateral_settle_s: 2.0
+  insertion_min_depth_m: 0.015
+  camera_min_std: 8.0
+m2_2_1:
+  level: L1
+  variant: flat
+  peg_diameter_m: 0.01
+  bore_diameter_m: 0.016
+  radial_clearance_mm: 3.0
+  chamfer_mm: 0.0
+  grasp_model: locking-grasp abstraction (weld), peg initialised in the gripper at
+    reset
+  peg_held_at_reset: true
+  language_instruction: 'Insert the peg into the hole. Difficulty L1: bore 16.0 mm,
+    radial clearance 3.00 mm.'

@@ -1,0 +1,46 @@
+[
+  {
+    "timesteps": 122883,
+    "episodes": 8,
+    "success": 8,
+    "success_rate": 1.0,
+    "mean_steps": 14.0,
+    "max_force_n": 9.399,
+    "reasons": {
+      "success": 8
+    }
+  },
+  {
+    "timesteps": 142884,
+    "episodes": 8,
+    "success": 8,
+    "success_rate": 1.0,
+    "mean_steps": 12.0,
+    "max_force_n": 0.0,
+    "reasons": {
+      "success": 8
+    }
+  },
+  {
+    "timesteps": 162885,
+    "episodes": 8,
+    "success": 8,
+    "success_rate": 1.0,
+    "mean_steps": 14.12,
+    "max_force_n": 1.413,
+    "reasons": {
+      "success": 8
+    }
+  },
+  {
+    "timesteps": 182886,
+    "episodes": 8,
+    "success": 8,
+    "success_rate": 1.0,
+    "mean_steps": 12.88,
+    "max_force_n": 0.239,
+    "reasons": {
+      "success": 8
+    }
+  }
+]

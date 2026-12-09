@@ -1,0 +1,77 @@
+{
+  "tag": "m4_2_L2_official",
+  "algo": "ppo",
+  "model": "results/runs/m4_L2_seed101/model_m4_L2_seed101.zip",
+  "dr": "none",
+  "episodes_per_cell": 20,
+  "levels": "L2",
+  "variants": "chamfer,flat",
+  "wall_seconds": 4.5,
+  "n": 40,
+  "success": 40,
+  "failures": 0,
+  "overall_success_rate": 1.0,
+  "wilson95": [
+    0.9124,
+    1.0
+  ],
+  "mean_steps": 13.0,
+  "min_steps": 13,
+  "max_steps_observed": 13,
+  "mean_reward": 62.416,
+  "terminated": 40,
+  "truncated": 0,
+  "mean_tilt_first_contact_deg": 3.1633,
+  "max_tilt_first_contact_deg": 3.3622,
+  "mean_tilt_episode_max_deg": 5.0811,
+  "max_tilt_episode_max_deg": 5.107,
+  "max_force_n": 0.842,
+  "mean_force_integral_ns": 0.0539,
+  "cells": {
+    "L2_chamfer": {
+      "n": 20,
+      "success": 20,
+      "failures": 0,
+      "success_rate": 1.0,
+      "mean_steps": 13.0,
+      "min_steps": 13,
+      "max_steps_observed": 13,
+      "mean_reward": 62.414,
+      "terminated": 20,
+      "truncated": 0,
+      "mean_tilt_first_contact_deg": 3.1597,
+      "max_tilt_first_contact_deg": 3.2959,
+      "mean_tilt_episode_max_deg": 5.0861,
+      "max_tilt_episode_max_deg": 5.107,
+      "max_force_n": 0.807,
+      "mean_force_integral_ns": 0.052,
+      "mean_final_lateral_mm": 1.14,
+      "reasons": {
+        "success": 20
+      }
+    },
+    "L2_flat": {
+      "n": 20,
+      "success": 20,
+      "failures": 0,
+      "success_rate": 1.0,
+      "mean_steps": 13.0,
+      "min_steps": 13,
+      "max_steps_observed": 13,
+      "mean_reward": 62.418,
+      "terminated": 20,
+      "truncated": 0,
+      "mean_tilt_first_contact_deg": 3.1677,
+      "max_tilt_first_contact_deg": 3.3622,
+      "mean_tilt_episode_max_deg": 5.0761,
+      "max_tilt_episode_max_deg": 5.1003,
+      "max_force_n": 0.842,
+      "mean_force_integral_ns": 0.0557,
+      "mean_final_lateral_mm": 1.102,
+      "reasons": {
+        "success": 20
+      }
+    }
+  },
+  "csv": "results/eval/m4_2_L2_official_episodes.csv"
+}

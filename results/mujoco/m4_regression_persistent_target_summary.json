@@ -1,0 +1,38 @@
+{
+  "tag": "m4_regression_persistent_target",
+  "algo": "ppo",
+  "model": "results/runs/ppo_L0_recovery_R5_v1/model_ppo_L0_recovery_R5_v1.zip",
+  "dr": "none",
+  "episodes_per_cell": 20,
+  "levels": "L0",
+  "variants": "chamfer,flat",
+  "wall_seconds": 4.2,
+  "overall_success_rate": 1.0,
+  "cells": {
+    "L0_chamfer": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "mean_steps": 12.0,
+      "max_force_n": 2.451,
+      "mean_force_integral_ns": 0.1248,
+      "mean_final_lateral_mm": 4.751,
+      "reasons": {
+        "success": 20
+      }
+    },
+    "L0_flat": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "mean_steps": 12.0,
+      "max_force_n": 2.381,
+      "mean_force_integral_ns": 0.0836,
+      "mean_final_lateral_mm": 4.726,
+      "reasons": {
+        "success": 20
+      }
+    }
+  },
+  "csv": "results/eval/m4_regression_persistent_target_episodes.csv"
+}

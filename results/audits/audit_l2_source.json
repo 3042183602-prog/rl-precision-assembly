@@ -1,0 +1,51 @@
+{
+  "reward_version_recorded_in_config": "R5",
+  "r5_gamma_shaping": 1.0,
+  "r6_gamma_shaping": 0.99,
+  "r5_overrides_step_for_terminal_phi": false,
+  "r6_overrides_step_for_terminal_phi": true,
+  "r5_terminal_phi_policy": "keeps Phi(s_T): RewardBase.step uses gamma*Phi - Phi_prev with Phi at the terminal state",
+  "r6_terminal_phi_policy": "zeroes Phi at terminated/truncated steps: phi_now = 0.0 if st.terminated or st.truncated",
+  "pbrs_discount_consistency": "INCONSISTENT: PPO optimises with gamma=0.99 while R5 shapes with gamma=1.0; PBRS policy invariance requires them to match. This is a known documented deviation of the official reward version: the discount-consistent variant R6 was tested and scored 0/10 on three matched seeds while R5 scored 10/10, so R5 was adopted deliberately (documented in MILESTONE_3 report section 3).",
+  "ppo_gamma_source_lines": [
+    "n_steps=1024, batch_size=256, gamma=0.99, gae_lambda=0.95,",
+    "batch_size=256, tau=0.005, gamma=0.99, train_freq=1,"
+  ],
+  "controller_persistent_target_lines": [
+    "self._q_cmd = np.zeros(7)",
+    "self._q_cmd = self._arm_q().copy()",
+    "# MAX_Q_LAG_RAD (blocked by contact, or sitting on a limit), re-baseline that",
+    "if self._q_cmd.shape != q_now.shape:",
+    "self._q_cmd = q_now.copy()",
+    "lag = q_now - self._q_cmd"
+  ],
+  "controller_spec_lines": [
+    "MAX_Q_LAG_RAD = 0.15                 # anti-windup: re-baseline the persistent joint",
+    "Q_INT_GAIN = 0.10                    # joint-space integral gain per control period",
+    "Q_INT_LIMIT_RAD = 0.20               # anti-windup clamp on that integral"
+  ],
+  "ik_pinv_removal_evidence": [
+    "# rounds (crash_repro.log: numpy/linalg pinv -> the SVD in gesdd).",
+    "dq = J.T @ np.linalg.solve(A, e)",
+    "# NOTE: the damped pseudo-inverse is used here instead of np.linalg.pinv.",
+    "# pinv calls LAPACK gesdd, and that call is the exact frame that segfaulted",
+    "N = np.eye(7) - J.T @ np.linalg.solve(A, J)"
+  ],
+  "observation_dim": 32,
+  "observation_provenance": "32-D: q_pos/q_vel = proprioception; pos_err, rot_err, scalars, peg_vel = PRIVILEGED MuJoCo truth; wrench = contact solver. Zeroing pos_err alone drops success 10/10 -> 0/10 (results/observation_provenance).",
+  "friction_randomisation": "none",
+  "friction_bounds": [
+    null,
+    null
+  ],
+  "means_friction_is_fixed": true,
+  "level": "L2",
+  "variant": "chamfer",
+  "seed": 101,
+  "timesteps_new": 61440,
+  "timesteps_total_reported": 184320,
+  "init_checkpoint": "results/runs/m4_L1_seed101/model_m4_L1_seed101.zip",
+  "max_steps": 100,
+  "control_hz": 20,
+  "action_dim": 6
+}

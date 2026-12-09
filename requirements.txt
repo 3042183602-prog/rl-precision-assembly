@@ -1,0 +1,14 @@
+# MuJoCo digital-twin pipeline (Python 3.12 tested)
+mujoco==3.3.7
+gymnasium==1.1.1
+stable-baselines3==2.9.2
+torch>=2.4            # CUDA build optional; CPU evaluation works
+numpy>=1.26
+matplotlib>=3.7
+imageio>=2.31
+imageio-ffmpeg>=0.4.9
+pyyaml>=6.0
+pytest>=8.0
+
+# Isaac Lab Factory baseline is NOT installed by this file.
+# It requires Isaac Sim + Isaac Lab 3.0.0 (+ rl_games); see isaaclab/README.md.

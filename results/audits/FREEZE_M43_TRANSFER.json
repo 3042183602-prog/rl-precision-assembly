@@ -1,0 +1,203 @@
+{
+  "milestone": "4.3",
+  "title": "cross-level geometric zero-shot transfer audit",
+  "training_started": false,
+  "frozen_checkpoints": {
+    "L0": "results/runs/ppo_L0_recovery_R5_v1/model_ppo_L0_recovery_R5_v1.zip",
+    "L1": "results/runs/m4_L1_seed101/model_m4_L1_seed101.zip",
+    "L2": "results/runs/m4_L2_seed101/model_m4_L2_seed101.zip"
+  },
+  "n_entries": 38,
+  "entries": [
+    {
+      "file": "eval/m43_A_L0ckpt_on_L2_summary.json",
+      "sha256": "dfb694040e2864905a0067e54f8b520be4b36c0d17e71abfa9ae1dbf95b1d1a8",
+      "bytes": 2068
+    },
+    {
+      "file": "eval/m43_A_L0ckpt_on_L2_episodes.csv",
+      "sha256": "0d3a6f67489e75a99d9c204fcab64eb1fc4305894dbbfbefe05a43a3ee1c893a",
+      "bytes": 7909
+    },
+    {
+      "file": "eval/m43_B_L1ckpt_on_L2_summary.json",
+      "sha256": "8acf6cc987432f87572c6fdf855b15653e2330112acd820a1f72a9a1be5c7478",
+      "bytes": 1997
+    },
+    {
+      "file": "eval/m43_B_L1ckpt_on_L2_episodes.csv",
+      "sha256": "aeb0683b91c028bf6136f1f03fad66c1008484727758df8cfa5e77d8314d6390",
+      "bytes": 7099
+    },
+    {
+      "file": "eval/m43_C_L2ckpt_on_L3_summary.json",
+      "sha256": "45c4835d25a4e0ce2d284f6a2eb44d8bdd8289a7dbcaed0d209317c3f63ce2b5",
+      "bytes": 1956
+    },
+    {
+      "file": "eval/m43_C_L2ckpt_on_L3_episodes.csv",
+      "sha256": "f922a21f3dd016fa18800d54229ed0dee15bb94ed659520fbe2a401f4c256591",
+      "bytes": 7080
+    },
+    {
+      "file": "eval/m43_B_replication_seed12000_summary.json",
+      "sha256": "d63f234364d7f884029ec3479362e20deb7d10e82cd04fb1a8dc80b0da2057ae",
+      "bytes": 2015
+    },
+    {
+      "file": "eval/m43_B_replication_seed12000_episodes.csv",
+      "sha256": "f73f86cc23b5401ab86db896b6518aed749b99d6f1513fac6f73eeed0bc331ba",
+      "bytes": 7139
+    },
+    {
+      "file": "eval/m43_C_replication_seed12000_summary.json",
+      "sha256": "da3a9d382a2cc2b0f42cef345bebbdbc2f7943373a8fb6ed982713e190bc5968",
+      "bytes": 1974
+    },
+    {
+      "file": "eval/m43_C_replication_seed12000_episodes.csv",
+      "sha256": "8e407d796aafbdf9a7af3e00dafe7bc3914c2f84de9983b28198c58a1a52f1c4",
+      "bytes": 7120
+    },
+    {
+      "file": "eval/m43_ref_L0_on_L0_summary.json",
+      "sha256": "db0b4b84b611aae2a41bd9a2cf2f4994e5a8983dec13db25e90fbd8960f76ddd",
+      "bytes": 1971
+    },
+    {
+      "file": "eval/m43_ref_L0_on_L0_episodes.csv",
+      "sha256": "29b8871a5c8dd1ae756d1be53c62356785ef4ae187c109654b4e4db06d73eca8",
+      "bytes": 7597
+    },
+    {
+      "file": "eval/m43_ref_L2_on_L2_summary.json",
+      "sha256": "4069cfaba6febbef435c706f8eee37dd64bc02e81eb827a9840be8ff4f6bf196",
+      "bytes": 1951
+    },
+    {
+      "file": "eval/m43_ref_L2_on_L2_episodes.csv",
+      "sha256": "1505fdc3baa2d0119cb1dc28c8a5df2fb988e3bad54920aa412c7e5a91ceff15",
+      "bytes": 7036
+    },
+    {
+      "file": "eval/m43_A_L0ckpt_L2_lateralDR_summary.json",
+      "sha256": "bb0ede809e121e52ada43147e23d66ad4fe029b9430573bd13b7193cdacbe239",
+      "bytes": 1406
+    },
+    {
+      "file": "eval/m43_A_L0ckpt_L2_lateralDR_episodes.csv",
+      "sha256": "edb77b46f114975771dcfe2971d5919a6bcca8dab0d419ae0514e62350910067",
+      "bytes": 3217
+    },
+    {
+      "file": "eval/m43_B_L1ckpt_L2_lateralDR_summary.json",
+      "sha256": "d98c5d59e6023fa8330cf871268eecee9f8666c9ade7536b9f4d41a0f5e73f66",
+      "bytes": 1336
+    },
+    {
+      "file": "eval/m43_B_L1ckpt_L2_lateralDR_episodes.csv",
+      "sha256": "e09a2a8eccee75602b396d9ebe8f182e1c054e81ab5b1910af6c5cb38c1cd7bf",
+      "bytes": 3089
+    },
+    {
+      "file": "eval/m43_CTRL_L2ckpt_L2_lateralDR_summary.json",
+      "sha256": "f372f86c706ce2a494cf7d8ddbb560daaeb542edc739eeb1084118e741c324ea",
+      "bytes": 1304
+    },
+    {
+      "file": "eval/m43_CTRL_L2ckpt_L2_lateralDR_episodes.csv",
+      "sha256": "5a75b307014ed507a71892570235c3843f108e30948d510b17d2b6129315db6b",
+      "bytes": 2993
+    },
+    {
+      "file": "eval/m43_C_L3_lateralDR_summary.json",
+      "sha256": "0252d6675a71bd380e5855aa3db13bfe06477fa419a912b5b810aeff7912bea1",
+      "bytes": 1294
+    },
+    {
+      "file": "eval/m43_C_L3_lateralDR_episodes.csv",
+      "sha256": "974e2f6c710298413c6b454d8c2a2d2dcf742cc03b73ca5b6ddd0b34fb0c6b2c",
+      "bytes": 3017
+    },
+    {
+      "file": "eval/m43_independent_stats.json",
+      "sha256": "7e36796110671afe34c4fc7d2a9a91ece6b3ce82e5086fe7888aa2f63ca9d11f",
+      "bytes": 4526
+    },
+    {
+      "file": "eval/m43_independence_probe.json",
+      "sha256": "4c5297511916e69295231387f3d908579ce8b0e0a2e9024064b4c4fd11a7ae11",
+      "bytes": 429
+    },
+    {
+      "file": "eval/m43_lateral_dr_seed_probe.json",
+      "sha256": "33fb4a63d1281a0eee2192bbb1cdf9a360a5823f3cd49c9a147b0365f375419a",
+      "bytes": 339
+    },
+    {
+      "file": "code/eval_lateral_dr.py",
+      "sha256": "60fb01a06f10f2de17de800f79d0e4245fcd570a0dffd6f3fa0bcc95141bc3d4",
+      "bytes": 4730
+    },
+    {
+      "file": "code/m43_stats.py",
+      "sha256": "35123d8398cd64907bd10013da2ca6fb1b13d6970b35666177a0ca7aba95222b",
+      "bytes": 2157
+    },
+    {
+      "file": "code/m43_independent_stats.py",
+      "sha256": "10ed93cd64f89b2816d364acc84a5245e00bd8c70171d8ed9849f50dd9ccc9e5",
+      "bytes": 1562
+    },
+    {
+      "file": "code/m43_independence_probe.py",
+      "sha256": "f845f8e30c5c3cdc9a746a8d01dc8608e807df0f1bf91dc0c9076bc7f17e1ed6",
+      "bytes": 1542
+    },
+    {
+      "file": "code/m43_lateral_dr_seed_probe.py",
+      "sha256": "557ddff6c058eee33bc4cf2895ba90f2cdab17dfc4bc27b1136a92932afa18fb",
+      "bytes": 1060
+    },
+    {
+      "file": "code/l3_geometry_audit.py",
+      "sha256": "0ceeddd72dffe0a96b9e9943c67739578b4283108477b0f1771b3419410366c5",
+      "bytes": 4172
+    },
+    {
+      "file": "code/audit_l2_source.py",
+      "sha256": "113a1611c79bb29518a61f7da0e83a2c3a3d276190881ec13f3c59a450254e02",
+      "bytes": 4147
+    },
+    {
+      "file": "code/eval_policy.py",
+      "sha256": "313e40bceb65b52d554db013546a8f23d53ef81cb3782d632d46d0dd2de25229",
+      "bytes": 8998
+    },
+    {
+      "file": "docs/MILESTONE_4_3_CROSS_LEVEL_TRANSFER.md",
+      "sha256": "ee2564181c328f03f3e4ac3e1c51688ce822611bd49d077b136459bfd1fdb5b9",
+      "bytes": 18671
+    },
+    {
+      "file": "docs/STAGE1_ATTITUDE_PRECISION.md",
+      "sha256": "146a2635a3bdd1c0feb7c3cadf528493420a9ed5dad8073110f91957082ad7c1",
+      "bytes": 14151
+    },
+    {
+      "file": "docs/MILESTONE_3_FRICTION_ROBUSTNESS.md",
+      "sha256": "ddf0d72601cd562141c8740d3df8703f4dab77a6c9d81980ced3815b8cf88675",
+      "bytes": 17244
+    },
+    {
+      "file": "audit/audit_l2_source.json",
+      "sha256": "52c8c500d503e180fbc8aea08daa8571fcb1be512ed18fbded91faec5fa3c21f",
+      "bytes": 2620
+    },
+    {
+      "file": "audit/geometry_audit.json",
+      "sha256": "b6cf519c9dbe8f26f98521a4827276c724e49797d03efc5f7f9b0e57195d52c9",
+      "bytes": 6846
+    }
+  ]
+}

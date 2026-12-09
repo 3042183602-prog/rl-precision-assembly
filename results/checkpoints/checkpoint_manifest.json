@@ -1,0 +1,80 @@
+{
+  "note": "Model weights are NOT committed (see .gitignore). This manifest records what was trained, where it lives on the training host, and its SHA-256 so an evaluation can be traced to an exact file.",
+  "host": "training host: 24-core Linux workstation, RTX PRO 6000; checkpoints under ~/h1_thesis/zerith_h1_mujoco/results/runs/",
+  "checkpoints": [
+    {
+      "name": "L0 policy (PPO)",
+      "path": "results/runs/ppo_L0_recovery_R5_v1/model_ppo_L0_recovery_R5_v1.zip",
+      "bytes": null,
+      "sha256": "435a6d821cb8e8ea8eeb096495648a504d60b0d04c92ebb0e3ec407a48ca6634",
+      "level": "L0",
+      "reward": "R5",
+      "seed": 202,
+      "purpose": "curriculum stage 1",
+      "used_by": "results/eval_protocol/m44_p2_L0ckpt_L02_summary.json"
+    },
+    {
+      "name": "L1 policy (PPO)",
+      "path": "results/runs/m4_L1_seed101/model_m4_L1_seed101.zip",
+      "bytes": null,
+      "sha256": "aff1779e542734f7220064641f5c25fc768e8c1865d3cf6246295f2a555cb5e3",
+      "level": "L1",
+      "reward": "R5",
+      "seed": 101,
+      "purpose": "curriculum stage 2",
+      "used_by": "results/eval_protocol/m44_p2_L1ckpt_L12_summary.json"
+    },
+    {
+      "name": "L2 policy (PPO, official)",
+      "path": "results/runs/m4_L2_seed101/model_m4_L2_seed101.zip",
+      "bytes": 1841366,
+      "sha256": "30028f5012c8f07413ce1cae7a83a434c2152268aac5e8afe48b2e261e5b7d03",
+      "level": "L2",
+      "reward": "R5",
+      "seed": 101,
+      "purpose": "main result: 40/40 at L2 and zero-shot at L3/L4",
+      "used_by": [
+        "results/mujoco/milestone_4_2_L2/evaluation_40.json",
+        "results/eval_protocol/m44_p2_L2ckpt_L234_summary.json"
+      ]
+    },
+    {
+      "name": "Curriculum arm, seed 101 (this work)",
+      "path": "results/runs/m44_ppo_curric_L0L1L2_fixedfric_s101/model_m44_ppo_curric_L0L1L2_fixedfric_s101.zip",
+      "bytes": null,
+      "sha256": "22d2017b309e21f49a7cab3559ea780347cd7a5e163dd46bafe5d0f98482b70b",
+      "level": "L2 (curriculum L0->L1->L2)",
+      "reward": "R5",
+      "seed": 101,
+      "purpose": "3-seed curriculum comparison",
+      "used_by": "results/eval_protocol/m44_arm_curric_L2_s101_summary.json"
+    },
+    {
+      "name": "SAC long-budget policy, seed 101 (this work)",
+      "path": "results/runs/m44_sac_long_L2_s101/model_m44_sac_long_L2_s101.zip",
+      "bytes": 3414623,
+      "sha256": "a35185e97d85eb5bca0a7b65fec0357a2c9ddd90222d704b8cd69254a6a43b90",
+      "level": "L2",
+      "reward": "R5",
+      "seed": 101,
+      "algo": "SAC",
+      "budget_steps": 600000,
+      "purpose": "SAC needs ~3x the PPO budget; 240/240 at L2/L3/L4",
+      "used_by": "results/eval_protocol/m44_arm_saclong_final_L234_s101_summary.json"
+    },
+    {
+      "name": "Isaac Lab Factory PPO",
+      "path": "logs/rl_games/Factory/2026-11-27_19-38-27/nn/Factory.pth",
+      "bytes": 212885999,
+      "sha256": "6c0a36020f2fd553cc709a1ab69312f786e0d377c34b13e9d3e6038add61b124",
+      "env": "IsaacContrib-Factory-PegInsert-Direct",
+      "epochs": 1500,
+      "num_envs": 512,
+      "purpose": "high-throughput baseline",
+      "used_by": [
+        "isaaclab/results/evaluation_20.json",
+        "isaaclab/results/m3_1_eval_formal_11.log"
+      ]
+    }
+  ]
+}

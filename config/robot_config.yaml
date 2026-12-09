@@ -1,0 +1,116 @@
+# ZERITH-H1-PRO MuJoCo deployment configuration
+# All paths are relative to the project root unless stated otherwise.
+project:
+  name: ZERITH-H1-PRO
+  python: "3.12"
+  upstream_commit: e5b2c3679499cb41ddaf3356f8810eeb9604237e
+
+paths:
+  upstream_repo: assets/upstream/adapter-robot-zerith-h1-pro
+  scene: assets/upstream/adapter-robot-zerith-h1-pro/assets/mjcf/scene.xml
+  robot_xml: assets/upstream/adapter-robot-zerith-h1-pro/assets/mjcf/H1_PRO.xml
+  urdf: assets/upstream/adapter-robot-zerith-h1-pro/assets/urdf/Zerith_H1_PRO.urdf
+  glb: assets/upstream/adapter-robot-zerith-h1-pro/assets/glb/H1_PRO.glb
+  logs: logs
+  screenshots: docs/screenshots
+
+hardware:
+  # Simulation-only deployment. The vendored H1 SDK is not imported by any
+  # script in this project. The vendor SDK does expose a real force-sensor API
+  # (ForceSensorState / getForceSensorState), but it is not used here.
+  enable_h1_sdk: false
+  enable_force_sensor: false
+  vendor_force_sensor_api: "H1Robot.getForceSensorState() -> (ok, ForceSensorState{Fx..Tz})"
+  vendor_force_sensor_example: third_party/H1_SDK_1.3.7/h1_sdk_v1.3.7_py3.12/example/h1_force_sensor.py
+
+model:
+  prefix: "item_1/"
+  root_body: "item_1/robot_root"
+  floor_geom: floor
+  expected:
+    nbody: 28
+    njnt: 25
+    nq: 25
+    nv: 25
+    nu: 25
+    nsensor: 0
+
+arms:
+  left:
+    joint_suffixes:
+      - shoulder_pitch_joint
+      - shoulder_roll_joint
+      - shoulder_yaw_joint
+      - elbow_joint
+      - wrist_roll_joint
+      - wrist_yaw_joint
+      - wrist_pitch_joint
+    gripper_joint_suffixes:
+      - jaw_left_finger_joint
+      - jaw_right_finger_joint
+    ee_body: "item_1/left_wrist_pitch_link"
+    ee_end_effector_mesh: left_end_effector_link
+    camera: "item_1/left_d405"
+  right:
+    joint_suffixes:
+      - shoulder_pitch_joint
+      - shoulder_roll_joint
+      - shoulder_yaw_joint
+      - elbow_joint
+      - wrist_roll_joint
+      - wrist_yaw_joint
+      - wrist_pitch_joint
+    gripper_joint_suffixes:
+      - jaw_left_finger_joint
+      - jaw_right_finger_joint
+    ee_body: "item_1/right_wrist_pitch_link"
+    ee_end_effector_mesh: right_end_effector_link
+    camera: "item_1/right_d405"
+
+control:
+  control_hz: 50
+  physics_substeps: 10
+  settle_s: 1.5
+  move_s: 2.0
+  return_s: 2.0
+  hold_s: 1.8
+  max_joint_delta_rad: 0.20
+  joint_range_margin_rad: 0.01
+  # Small, conservative test offsets in radians from the settled pose.
+  left_offsets:
+    shoulder_pitch_joint: 0.10
+    shoulder_roll_joint: 0.08
+    shoulder_yaw_joint: 0.05
+    elbow_joint: 0.15
+    wrist_roll_joint: 0.10
+    wrist_yaw_joint: 0.08
+    wrist_pitch_joint: 0.08
+  right_offsets:
+    shoulder_pitch_joint: 0.10
+    shoulder_roll_joint: -0.08
+    shoulder_yaw_joint: -0.05
+    elbow_joint: 0.15
+    wrist_roll_joint: -0.10
+    wrist_yaw_joint: -0.08
+    wrist_pitch_joint: 0.08
+
+viewer:
+  lookat: [0.0, 0.0, 0.75]
+  distance: 3.4
+  azimuth: 135.0
+  elevation: -18.0
+  fovy: 45.0
+  width: 1280
+  height: 720
+
+contact_validation:
+  # The upstream base is fixed at z=0.156037 while the middle wheels reach
+  # z=-0.0238; this offset is applied ONLY inside the in-memory contact test
+  # to remove that known wheel-floor penetration. It is not written upstream.
+  robot_root_lift_m: 0.024
+  probe_radius_m: 0.02
+  probe_mass_kg: 0.05
+  probe_start: [0.43, 0.18, 0.40]
+  duration_s: 1.5
+  render_width: 1280
+  render_height: 720

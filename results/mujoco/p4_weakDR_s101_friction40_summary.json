@@ -1,0 +1,88 @@
+{
+  "tag": "p4_weakDR_s101",
+  "model": "results/runs/m3_weakDR_seed101/model_m3_weakDR_seed101.zip",
+  "episodes_per_band": 40,
+  "protocol": "L0/chamfer, lateral 0-3mm, tilt 0, peg tol 0, start 70mm, 100 steps max",
+  "n": 160,
+  "success": 160,
+  "success_rate": 1.0,
+  "wilson95": [
+    0.9766,
+    1.0
+  ],
+  "cells": {
+    "[0.20,0.40]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 11.0,
+      "mean_time_s": 0.55,
+      "mean_max_force_n": 0.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "max_penetration_mm": 0.0,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.40,0.60]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 11.0,
+      "mean_time_s": 0.55,
+      "mean_max_force_n": 0.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "max_penetration_mm": 0.0,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.60,0.80]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 11.0,
+      "mean_time_s": 0.55,
+      "mean_max_force_n": 0.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "max_penetration_mm": 0.0,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.80,1.00]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 11.0,
+      "mean_time_s": 0.55,
+      "mean_max_force_n": 0.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "max_penetration_mm": 0.0,
+      "reasons": {
+        "success": 40
+      }
+    }
+  },
+  "csv": "results/eval/p4_weakDR_s101_friction40_episodes.csv"
+}

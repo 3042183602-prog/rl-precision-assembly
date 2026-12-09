@@ -1,0 +1,132 @@
+Loading user config located at: '/home/<user>/IsaacLab/env_isaaclab/lib/python3.12/site-packages/isaacsim/kit/data/Kit/IsaacLab/3.0/user.config.json'
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795784862.494057  167456 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795784862.494077  167456 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+2026-11-27T13:07:42Z [0ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-11-27T13:07:42Z [20ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 1 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 2 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 3 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 4 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 5 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 6 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 7 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 8 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 9 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 10 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 11 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 12 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 13 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 14 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 15 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 16 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 17 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 18 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 19 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 20 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 21 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 22 belongs to.
+2026-11-27T13:07:42Z [20ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 23 belongs to.
+Warp 1.16.0.dev20260723 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Workstation Edition" (95 GiB, sm_120, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX PRO 6000 Blackwell Workstation Edition" (95 GiB, sm_120, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /home/<user>/.cache/warp/1.16.0.dev20260723
+[ISAACLAB] AppLauncher initialization complete
+[ISAACLAB] Kit version: 110.1.1+production.305458.6312fa25.gl
+[ISAACLAB] Kit kernel:  210.1.5+release.12978.b22b555f.gl
+[ISAACLAB] Kit hash:    6312fa25
+[INFO]: Parsing configuration from: isaaclab_tasks.contrib.factory.factory_env_cfg:FactoryTaskPegInsertCfg
+2026-11-27T13:07:45Z [2,635ms] [Warning] [isaaclab.envs.direct_rl_env] Seed not set for the environment. The environment creation may not be deterministic.
+[INFO]: Base environment:
+	Environment device    : cuda:0
+	Environment seed      : None
+	Physics step-size     : 0.008333333333333333
+	Rendering step-size   : 0.008333333333333333
+	Environment step-size : 0.06666666666666667
+2026-11-27T13:07:45Z [2,688ms] [Warning] [isaaclab.envs.direct_rl_env] The render interval (1) is smaller than the decimation (8). Multiple render calls will happen for each environment step.If this is not intended, set the render interval to be equal to the decimation.
+2026-11-27T13:07:46Z [3,543ms] [Warning] [isaaclab.utils.assets] Serving remote assets from the local cache under '/tmp'. Each copy is checked against the server before use; delete the directory to force a full re-download.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/default_environment.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/default_environment.usd'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/WireframeBlur_blue.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/WireframeBlur_blue.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/Wireframe_blue.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/Wireframe_blue.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/WireframeBlur_basecolor.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Environments/Grid/Materials/Textures/WireframeBlur_basecolor.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/table_instanceable.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/table_instanceable.usd'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/table.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/table.usd'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Roughness.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Roughness.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Metallic.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Metallic.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Roughness.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Roughness.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Normal.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_Normal.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Metallic.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Metallic.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_BaseColor.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableParts_BaseColor.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_BaseColor.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_BaseColor.png'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Normal.png' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/Props/Mounts/SeattleLabTable/Materials/Textures/DemoTable_TableBase_Normal.png'.
+[INFO]: Registered backend 'physx' for factory Articulation.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/franka_mimic.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/franka_mimic.usd'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/factory_hole_8mm.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/factory_hole_8mm.usd'.
+[INFO]: Loading local copy of remote asset 'https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/factory_peg_8mm.usd' from '/tmp/https/omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.0/Isaac/IsaacLab/Factory/factory_peg_8mm.usd'.
+[INFO]: Physics scene prim path: /physicsScene
+[INFO]: Time taken for scene creation Last: 1.813222 s, Mean: 1.813222 s, Std: 0.000000 s, N: 1
+[INFO]: Scene manager:  <class InteractiveScene>
+	Number of environments: 1
+	Environment spacing   : 2.0
+	Source prim name      : /World/envs/env_0
+	Global prim paths     : []
+	Replicate physics     : True
+[INFO]: Starting the simulation. This may take a few seconds. Please wait...
+[INFO]: Simulation parameters for joints in /World/envs/env_.*/Robot:
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|                                                     Simulation Joint Information (Prim path: /World/envs/env_.*/Robot)                                                    |
++-------+---------------------+-----------+---------+----------+-----------------+------------------+------------------+------------------+-----------------+---------------+
+| Index | Name                | Stiffness | Damping | Armature | Static Friction | Dynamic Friction | Viscous Friction | Position Limits  | Velocity Limits | Effort Limits |
++-------+---------------------+-----------+---------+----------+-----------------+------------------+------------------+------------------+-----------------+---------------+
+|   0   | panda_joint1        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-2.897, 2.897]  |     124.600     |     87.000    |
+|   1   | panda_joint2        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-1.763, 1.763]  |     124.600     |     87.000    |
+|   2   | panda_joint3        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-2.897, 2.897]  |     124.600     |     87.000    |
+|   3   | panda_joint4        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-3.072, -0.070] |     124.600     |     87.000    |
+|   4   | panda_joint5        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-2.897, 2.897]  |     149.500     |     12.000    |
+|   5   | panda_joint6        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-0.018, 3.753]  |     149.500     |     12.000    |
+|   6   | panda_joint7        |   0.000   |  0.000  |  0.000   |      0.000      |      0.000       |      0.000       | [-2.897, 2.897]  |     149.500     |     12.000    |
+|   7   | panda_finger_joint1 |  7.5e+03  | 173.000 |  0.000   |      0.100      |      0.000       |      0.000       |  [0.000, 0.040]  |      0.040      |     40.000    |
+|   8   | panda_finger_joint2 |  7.5e+03  | 173.000 |  0.000   |      0.100      |      0.000       |      0.000       |  [0.000, 0.040]  |      0.040      |     40.000    |
++-------+---------------------+-----------+---------+----------+-----------------+------------------+------------------+------------------+-----------------+---------------+
+[INFO]: Simulation parameters for joints in /World/envs/env_.*/FixedAsset:
++-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|                                          Simulation Joint Information (Prim path: /World/envs/env_.*/FixedAsset)                                          |
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
+| Index | Name | Stiffness | Damping | Armature | Static Friction | Dynamic Friction | Viscous Friction | Position Limits | Velocity Limits | Effort Limits |
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
+[INFO]: Simulation parameters for joints in /World/envs/env_.*/HeldAsset:
++-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+|                                           Simulation Joint Information (Prim path: /World/envs/env_.*/HeldAsset)                                          |
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
+| Index | Name | Stiffness | Damping | Armature | Static Friction | Dynamic Friction | Viscous Friction | Position Limits | Velocity Limits | Effort Limits |
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
++-------+------+-----------+---------+----------+-----------------+------------------+------------------+-----------------+-----------------+---------------+
+[INFO]: Time taken for simulation start Last: 1.552383 s, Mean: 1.552383 s, Std: 0.000000 s, N: 1
+[INFO]: Completed setting up the environment...
+self.seed = 0
+[BasePlayer] Creating regular env:  rlgpu
+{'observation_space': Box(-100.0, 100.0, (19,), float32), 'action_space': Box(-1.0, 1.0, (6,), float32), 'agents': 1, 'value_size': 1}
+build mlp: 1024
+RunningMeanStd:  (1,)
+RunningMeanStd:  (19,)
+=> loading checkpoint '/home/<user>/IsaacLab/logs/rl_games/Factory/2026-11-27_19-38-27/nn/Factory.pth'
+EP {"episode": 0, "steps": 149, "reward": 390.968571, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666632890701294, "logs_rew_kp_coarse": 0.24992263317108154, "logs_rew_kp_fine": 0.4987645447254181, "logs_rew_action_penalty_ee": 2.1640756130218506, "logs_rew_action_grad_penalty": 0.01716633513569832, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 22.0}}
+EP {"episode": 1, "steps": 149, "reward": 374.107718, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666647791862488, "logs_rew_kp_coarse": 0.24995504319667816, "logs_rew_kp_fine": 0.4992814362049103, "logs_rew_action_penalty_ee": 2.076383113861084, "logs_rew_action_grad_penalty": 0.01118407305330038, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 29.0}}
+EP {"episode": 2, "steps": 149, "reward": 382.645544, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666631400585175, "logs_rew_kp_coarse": 0.24992141127586365, "logs_rew_kp_fine": 0.4987446069717407, "logs_rew_action_penalty_ee": 2.0771284103393555, "logs_rew_action_grad_penalty": 0.013293931260704994, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 25.0}}
+EP {"episode": 3, "steps": 149, "reward": 390.729965, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666501760482788, "logs_rew_kp_coarse": 0.24963173270225525, "logs_rew_kp_fine": 0.49415963888168335, "logs_rew_action_penalty_ee": 2.1319127082824707, "logs_rew_action_grad_penalty": 0.019432775676250458, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 22.0}}
+EP {"episode": 4, "steps": 149, "reward": 390.617742, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666626930236816, "logs_rew_kp_coarse": 0.24990850687026978, "logs_rew_kp_fine": 0.49853968620300293, "logs_rew_action_penalty_ee": 2.0590929985046387, "logs_rew_action_grad_penalty": 0.00898021087050438, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 22.0}}
+EP {"episode": 5, "steps": 149, "reward": 384.475794, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666537523269653, "logs_rew_kp_coarse": 0.24970825016498566, "logs_rew_kp_fine": 0.4953646957874298, "logs_rew_action_penalty_ee": 2.0804972648620605, "logs_rew_action_grad_penalty": 0.04530763998627663, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 24.0}}
+EP {"episode": 6, "steps": 149, "reward": 308.587415, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.1666664481163025, "logs_rew_kp_coarse": 0.249949648976326, "logs_rew_kp_fine": 0.499195396900177, "logs_rew_action_penalty_ee": 2.1030325889587402, "logs_rew_action_grad_penalty": 0.06478999555110931, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 54.0}}
+EP {"episode": 7, "steps": 149, "reward": 380.407632, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.1666649430990219, "logs_rew_kp_coarse": 0.2496141493320465, "logs_rew_kp_fine": 0.493882954120636, "logs_rew_action_penalty_ee": 2.081902027130127, "logs_rew_action_grad_penalty": 0.008052671328186989, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 26.0}}
+EP {"episode": 8, "steps": 149, "reward": 388.59863, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666525602340698, "logs_rew_kp_coarse": 0.24968321621418, "logs_rew_kp_fine": 0.4949699342250824, "logs_rew_action_penalty_ee": 2.0948076248168945, "logs_rew_action_grad_penalty": 0.009909113869071007, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 22.0}}
+EP {"episode": 9, "steps": 149, "reward": 383.920854, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.16666600108146667, "logs_rew_kp_coarse": 0.2498508095741272, "logs_rew_kp_fine": 0.4976215660572052, "logs_rew_action_penalty_ee": 2.113389492034912, "logs_rew_action_grad_penalty": 0.010854282416403294, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 25.0}}
+EP {"episode": 10, "steps": 149, "reward": 379.990505, "success_any_step": true, "success_final_step": true, "done": true, "last_info": {"logs_rew_kp_baseline": 0.1666637659072876, "logs_rew_kp_coarse": 0.249347984790802, "logs_rew_kp_fine": 0.4897288680076599, "logs_rew_action_penalty_ee": 2.1694908142089844, "logs_rew_action_grad_penalty": 0.01849326118826866, "logs_rew_curr_engaged": 1.0, "logs_rew_curr_success": 1.0, "success_times": 26.0}}
+SUMMARY {"loaded": true, "episodes": 11, "success_rate_any_step": 1.0, "success_rate_final_step": 1.0, "mean_reward": 377.731852, "mean_steps": 149.0}
+[INFO]: SimulationContext cleared

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Models and large artifacts (see results/checkpoints/checkpoint_manifest.json)
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.h5
+
+# Simulation caches and logs
+logs/
+*.log
+# ...except evidence logs that are part of the published results
+!isaaclab/results/*.log
+tb/
+wandb/
+.mujoco_cache/
+
+# Robot assets are not redistributed
+assets/objects/*
+assets/scenes/*
+assets/upstream/*
+assets/*.xml
+assets/*.stl
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-precision-assembly"
+version = "0.1.0"
+description = "PPO/SAC peg-in-hole precision assembly on a humanoid digital twin (MuJoCo) with an Isaac Lab Factory baseline"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "mujoco==3.3.7",
+    "gymnasium==1.1.1",
+    "stable-baselines3==2.9.2",
+    "numpy>=1.26",
+    "matplotlib>=3.7",
+    "imageio>=2.31",
+    "pyyaml>=6.0",
+]
+
+[tool.setuptools]
+# The environment package is imported as `h1_assembly`; `scripts/` is used as a
+# flat module directory (the entry points insert it into sys.path themselves).
+packages = ["h1_assembly"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,57 @@
+{
+  "tag": "m4_L2_seed101",
+  "algo": "ppo",
+  "args": {
+    "algo": "ppo",
+    "level": "L2",
+    "variant": "chamfer",
+    "dr": "none",
+    "curriculum": false,
+    "stages": "search,coarse,fine",
+    "n_envs": 3,
+    "timesteps": 61440,
+    "timesteps_per_stage": 0,
+    "eval_episodes": 12,
+    "max_steps": 100,
+    "seed": 101,
+    "device": "auto",
+    "out": "m4_L2_seed101",
+    "resume": "results/runs/m4_L1_seed101/model_m4_L1_seed101.zip",
+    "no_subproc": true,
+    "start_height": null,
+    "reward_version": "R5",
+    "lateral_min": null,
+    "lateral_max": null,
+    "friction_lo": null,
+    "friction_hi": null,
+    "eval_every": 20000,
+    "eval_episodes_during": 8
+  },
+  "wall_seconds": 300.0,
+  "final_model": "/home/student4/h1_thesis/zerith_h1_mujoco/results/runs/m4_L2_seed101/model_m4_L2_seed101.zip",
+  "final_model_sha256": "30028f5012c8f07413ce1cae7a83a434c2152268aac5e8afe48b2e261e5b7d03",
+  "total_timesteps": 184320,
+  "history": [
+    {
+      "stage_index": 0,
+      "stage": "L2",
+      "level": "L2",
+      "dr": "none",
+      "timesteps_total": 184320,
+      "stage_seconds": 297.5,
+      "checkpoint": "/home/student4/h1_thesis/zerith_h1_mujoco/results/runs/m4_L2_seed101/stage0_L2_184320steps.zip",
+      "checkpoint_sha256": "b429e33830e5dc11f4a1cf46ad7b296308e6c4a6e9c5684d9f4f7addcda942df",
+      "eval": {
+        "episodes": 12,
+        "success": 12,
+        "success_rate": 1.0,
+        "mean_steps": 13.0,
+        "max_force_n": 0.787,
+        "reasons": {
+          "success": 12
+        }
+      }
+    }
+  ],
+  "spec_success_depth_m": 0.015
+}

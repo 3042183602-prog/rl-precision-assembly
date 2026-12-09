@@ -1,0 +1,38 @@
+{
+  "tag": "m4_L1_formal",
+  "algo": "ppo",
+  "model": "results/runs/m4_L1_seed101/model_m4_L1_seed101.zip",
+  "dr": "none",
+  "episodes_per_cell": 20,
+  "levels": "L1",
+  "variants": "chamfer,flat",
+  "wall_seconds": 4.2,
+  "overall_success_rate": 1.0,
+  "cells": {
+    "L1_chamfer": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "mean_steps": 12.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "mean_final_lateral_mm": 2.018,
+      "reasons": {
+        "success": 20
+      }
+    },
+    "L1_flat": {
+      "n": 20,
+      "success": 20,
+      "success_rate": 1.0,
+      "mean_steps": 12.0,
+      "max_force_n": 0.0,
+      "mean_force_integral_ns": 0.0,
+      "mean_final_lateral_mm": 2.018,
+      "reasons": {
+        "success": 20
+      }
+    }
+  },
+  "csv": "results/eval/m4_L1_formal_episodes.csv"
+}

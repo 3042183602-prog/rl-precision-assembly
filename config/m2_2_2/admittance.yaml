@@ -1,0 +1,59 @@
+# M2.2.2 six-axis Cartesian admittance controller configuration.
+#
+# Frames and signs (verified by scripts/m2_2_2_contact.py unit test):
+#   * All wrench inputs are expressed in the TOOL frame (columns of the wrist
+#     rotation matrix): x = approach axis (points from wrist towards the peg,
+#     i.e. "down" into the hole during insertion), y = jaw opening axis,
+#     z = third axis of the right-handed tool frame.
+#   * force_tool = force applied BY the environment ON the peg [N].
+#   * moment_tool = moment about the TOOL TIP origin [N*m].
+#   * The admittance offset (pos_m, rot_rad) is also in the tool frame; a
+#     positive x offset moves the tool along +x (away from the wrist), i.e.
+#     further into the hole.
+#   * Axial channel regulates force: input is (F_x - f_desired_n).
+#   * Lateral/rotational channels are compliant: input is the measured force /
+#     moment, so the peg yields under contact and can self-align in the chamfer.
+
+enabled: true
+control_period_s: 0.02
+integration_dt_s: 0.001
+wrench_lowpass_tau_s: 0.02
+f_desired_n: 2.0
+force_input_limit_n: [12.0, 6.0, 6.0]
+moment_input_limit_nm: [1.0, 1.0, 1.0]
+
+# virtual mass / damping / stiffness, per axis [kg, N*s/m, N/m]
+translational:
+  x: {mass: 0.6, damping: 60.0, stiffness: 0.0}     # axial: pure force regulation
+  y: {mass: 0.8, damping: 80.0, stiffness: 400.0}
+  z: {mass: 0.8, damping: 80.0, stiffness: 400.0}
+# rotational: [kg*m^2, N*m*s/rad, N*m/rad]
+rotational:
+  x: {mass: 0.05, damping: 0.40, stiffness: 6.0}
+  y: {mass: 0.05, damping: 0.40, stiffness: 6.0}
+  z: {mass: 0.05, damping: 0.40, stiffness: 6.0}
+
+max_offset_m: 0.012
+max_offset_rad: 0.18
+max_offset_velocity_m_s: 0.030
+max_offset_velocity_rad_s: 0.30
+offset_leak: 0.02          # 1/s, pulls unused offsets back to zero
+
+insertion:
+  approach_speed_m_s: 0.006    # nominal descent speed while regulating force
+  free_descent_speed_m_s: 0.006
+  contact_force_threshold_n: 0.5
+  force_abort_n: 6.0           # per-physics-step abort limit for M2.2.2
+  force_abort_hold_steps: 1
+  stable_hold_s: 0.5
+
+saturation:
+  wrist_ratio_threshold: 0.98
+  pause_after_steps: 8
+  retract_m: 0.006
+  reconfig_shift_m: 0.004
+
+ik:
+  min_joint_margin: 0.004
+  pos_tol_m: 4.0e-4
+  rot_tol_rad: 6.0e-3

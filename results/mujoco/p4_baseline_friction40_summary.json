@@ -1,0 +1,93 @@
+{
+  "tag": "p4_baseline",
+  "model": "results/runs/ppo_L0_recovery_R5_v1/model_ppo_L0_recovery_R5_v1.zip",
+  "episodes_per_band": 40,
+  "protocol": "L0/chamfer, lateral 0-3mm, tilt 0, peg tol 0, start 70mm, 100 steps max",
+  "n": 160,
+  "success": 126,
+  "success_rate": 0.7875,
+  "wilson95": [
+    0.7178,
+    0.8438
+  ],
+  "cells": {
+    "[0.20,0.40]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 11.9,
+      "mean_time_s": 0.595,
+      "mean_max_force_n": 5.599,
+      "max_force_n": 19.387,
+      "mean_force_integral_ns": 0.7213,
+      "max_penetration_mm": 1.292,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.40,0.60]": {
+      "n": 40,
+      "success": 34,
+      "success_rate": 0.85,
+      "wilson95": [
+        0.7093,
+        0.9294
+      ],
+      "mean_steps": 26.75,
+      "mean_time_s": 1.337,
+      "mean_max_force_n": 13.006,
+      "max_force_n": 22.419,
+      "mean_force_integral_ns": 6.5111,
+      "max_penetration_mm": 1.531,
+      "reasons": {
+        "success": 34,
+        "timeout": 6
+      }
+    },
+    "[0.60,0.80]": {
+      "n": 40,
+      "success": 30,
+      "success_rate": 0.75,
+      "wilson95": [
+        0.5981,
+        0.8581
+      ],
+      "mean_steps": 25.27,
+      "mean_time_s": 1.264,
+      "mean_max_force_n": 10.536,
+      "max_force_n": 18.797,
+      "mean_force_integral_ns": 5.8962,
+      "max_penetration_mm": 2.301,
+      "reasons": {
+        "penetration": 4,
+        "success": 30,
+        "timeout": 6
+      }
+    },
+    "[0.80,1.00]": {
+      "n": 40,
+      "success": 22,
+      "success_rate": 0.55,
+      "wilson95": [
+        0.3983,
+        0.6929
+      ],
+      "mean_steps": 12.45,
+      "mean_time_s": 0.623,
+      "mean_max_force_n": 9.188,
+      "max_force_n": 11.946,
+      "mean_force_integral_ns": 0.9503,
+      "max_penetration_mm": 3.384,
+      "reasons": {
+        "depth_overshoot": 12,
+        "penetration": 6,
+        "success": 22
+      }
+    }
+  },
+  "csv": "results/eval/p4_baseline_friction40_episodes.csv"
+}

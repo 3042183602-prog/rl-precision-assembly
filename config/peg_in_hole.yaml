@@ -1,0 +1,115 @@
+# M2.1 Peg-in-Hole scene parameters (SI units: m, kg, s, rad)
+# This YAML is the single source of truth. scripts/build_peg_in_hole_scene.py
+# regenerates assets/objects/*.xml and assets/scenes/peg_in_hole.xml from it.
+# Do not hand-edit the generated XML files.
+
+project:
+  name: ZERITH-H1-PRO Peg-in-Hole
+  stage: M2.1
+
+hardware:
+  # Simulation-only: the vendored H1 SDK force-sensor API is not imported.
+  enable_h1_sdk: false
+  enable_force_sensor: false
+
+paths:
+  robot_model: assets/upstream/adapter-robot-zerith-h1-pro/assets/mjcf/H1_PRO.xml
+  object_dir: assets/objects
+  scene_out: assets/scenes/peg_in_hole.xml
+  screenshot_dir: docs/screenshots/peg_in_hole
+
+robot:
+  # The upstream robot_root is fixed and its middle wheels penetrate the floor
+  # by ~23.8 mm. This scene lifts item_1 as a whole; no upstream file is edited.
+  base_lift_m: 0.0240
+
+table:
+  size_x_m: 0.620
+  size_y_m: 0.550
+  height_m: 0.360
+  top_thickness_m: 0.030
+  leg_size_m: 0.040
+  leg_inset_m: 0.020
+  center_xy_m: [0.890, -0.180]
+  floor_gap_m: 0.0005
+  top_friction: [0.60, 0.005, 0.0001]
+  leg_friction: [0.45, 0.005, 0.0001]
+
+peg:
+  diameter_m: 0.010
+  length_m: 0.050
+  effective_insertion_m: 0.020
+  mass_kg: 0.031
+  initial_xy_m: [0.640, 0.020]
+  initial_axis: x          # x or y; peg lies horizontally on the table
+  table_gap_m: 0.0005
+  friction: [0.40, 0.005, 0.0001]
+
+hole:
+  outer_x_m: 0.060
+  outer_y_m: 0.060
+  outer_z_m: 0.030
+  hole_diameter_m: 0.0105
+  hole_depth_m: 0.020
+  center_xy_m: [0.640, -0.180]
+  segments: 32             # convex radial wall pieces; do not use a single box
+  side_thickness_m: 0.010  # outer square ring thickness
+  table_gap_m: 0.0002
+  friction: [0.40, 0.005, 0.0001]
+  wall_width_margin: 1.03  # overlap of adjacent convex wall boxes
+
+cameras:
+  # Original scene camera is preserved under this name.
+  original_scene_camera: global_overview
+  global:
+    name: peg_in_hole_global
+    pos_m: [0.00, 2.20, 1.80]
+    target_m: [0.45, -0.18, 0.40]
+    fovy_deg: 45
+    width: 1280
+    height: 720
+  assembly:
+    name: peg_in_hole_assembly
+    pos_m: [0.95, -0.52, 0.70]
+    target_m: [0.64, -0.18, 0.40]
+    fovy_deg: 48
+    width: 1024
+    height: 768
+
+lights:
+  key:
+    pos: [-1.2, -1.5, 2.2]
+    dir: [1.0, 1.0, -1.0]
+    diffuse: [0.55, 0.55, 0.55]
+    specular: [0.25, 0.25, 0.25]
+    castshadow: true
+  fill:
+    pos: [1.5, -1.0, 1.8]
+    dir: [-1.0, 0.8, -1.0]
+    diffuse: [0.35, 0.35, 0.35]
+    specular: [0.15, 0.15, 0.15]
+    castshadow: false
+  rim:
+    pos: [0.0, 2.0, 1.8]
+    dir: [0.0, -1.0, -1.0]
+    diffuse: [0.25, 0.25, 0.25]
+    specular: [0.10, 0.10, 0.10]
+    castshadow: false
+  task:
+    pos: [0.64, -0.20, 1.30]
+    dir: [0.0, 0.0, -1.0]
+    diffuse: [0.45, 0.45, 0.45]
+    specular: [0.20, 0.20, 0.20]
+    castshadow: false
+
+validation:
+  duration_s: 10.0
+  max_initial_contact_force_n: 100.0
+  peg_stability_translation_m: 0.003
+  peg_stability_rotation_deg: 3.0
+  insertion_start_clearance_m: 0.005
+  insertion_settle_s: 3.0
+  lateral_offset_m: 0.0050
+  lateral_settle_s: 2.0
+  insertion_min_depth_m: 0.015
+  camera_min_std: 8.0

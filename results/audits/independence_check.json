@@ -1,0 +1,182 @@
+{
+  "R1_same_process_after_other_episode": {
+    "identical": true,
+    "lat0_a_mm": 0.01816764676218085,
+    "lat0_b_mm": 0.01816764676218085,
+    "max_obs_diff": 0.0
+  },
+  "R1_fresh_process": {
+    "identical": true,
+    "lat0_a_mm": 0.01816764676218085,
+    "lat0_b_mm": 0.01816764676218085
+  },
+  "R1b_reset_lateral_dr_none": {
+    "values_mm": [
+      0.018167647,
+      0.018167647,
+      0.018167647,
+      0.018167647,
+      0.018167647,
+      0.018167647,
+      0.018167647,
+      0.018167647
+    ],
+    "spread_mm": 0.0,
+    "order_independent": true
+  },
+  "R2_seed_drives_initial_state": {
+    "same_seeds_repeatable": true,
+    "different_seeds_differ": true,
+    "seeds_15000": [
+      0.463592,
+      1.927519,
+      0.671335,
+      0.570608,
+      0.076745,
+      0.762423,
+      1.006894,
+      0.349581
+    ],
+    "seeds_30000": [
+      0.591559,
+      0.740309,
+      0.738114,
+      1.797499,
+      0.391821,
+      0.624029,
+      0.037868,
+      1.295247
+    ]
+  },
+  "R3_order_independence": {
+    "pure": [
+      {
+        "seed": 7100,
+        "lat0_mm": 0.5359832866610497,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.29126267749234
+      },
+      {
+        "seed": 7200,
+        "lat0_mm": 1.5921232556400697,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.16481304597255
+      },
+      {
+        "seed": 7300,
+        "lat0_mm": 0.36504786048703836,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.83210156553832
+      },
+      {
+        "seed": 7400,
+        "lat0_mm": 0.19767577160482966,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.57987973045965
+      },
+      {
+        "seed": 7500,
+        "lat0_mm": 0.597120452202741,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.32444764894899
+      },
+      {
+        "seed": 7600,
+        "lat0_mm": 0.14543887206845577,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.65599632676458
+      }
+    ],
+    "with_interleaved_episodes": [
+      {
+        "seed": 7100,
+        "lat0_mm": 0.5359832866610497,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.29126267749234
+      },
+      {
+        "seed": 7200,
+        "lat0_mm": 1.5921232556400697,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.16481304597255
+      },
+      {
+        "seed": 7300,
+        "lat0_mm": 0.36504786048703836,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.83210156553832
+      },
+      {
+        "seed": 7400,
+        "lat0_mm": 0.19767577160482966,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.57987973045965
+      },
+      {
+        "seed": 7500,
+        "lat0_mm": 0.597120452202741,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.32444764894899
+      },
+      {
+        "seed": 7600,
+        "lat0_mm": 0.14543887206845577,
+        "steps": 12,
+        "reason": "running",
+        "success": false,
+        "force_max": 0.0,
+        "obs_hash": 59.65599632676458
+      }
+    ],
+    "max_obs_sum_diff": 0.0,
+    "order_independent": true
+  },
+  "R4_friction_restoration": {
+    "nominal": 0.4,
+    "after_friction_dr_episode": 0.95,
+    "after_next_fixed_episode": 0.4,
+    "restored": true
+  },
+  "checks": {
+    "R1 same seed reproduces state+trajectory (after another episode)": true,
+    "R1 same seed reproduces state+trajectory (fresh env)": true,
+    "R1b dr=none initial state independent of episode order": true,
+    "R2 seed drives randomised initial state": true,
+    "R3 episode result independent of preceding episodes": true,
+    "R4 friction DR does not leak into later episodes": true
+  },
+  "all_pass": true
+}

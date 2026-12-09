@@ -1,0 +1,90 @@
+{
+  "tag": "p4_frictionDR",
+  "model": "results/runs/friction_DR_02_10/best_by_eval.zip",
+  "episodes_per_band": 40,
+  "protocol": "L0/chamfer, lateral 0-3mm, tilt 0, peg tol 0, start 70mm, 100 steps max",
+  "n": 160,
+  "success": 151,
+  "success_rate": 0.9437,
+  "wilson95": [
+    0.8966,
+    0.9701
+  ],
+  "cells": {
+    "[0.20,0.40]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 12.2,
+      "mean_time_s": 0.61,
+      "mean_max_force_n": 7.193,
+      "max_force_n": 17.651,
+      "mean_force_integral_ns": 0.7378,
+      "max_penetration_mm": 0.958,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.40,0.60]": {
+      "n": 40,
+      "success": 40,
+      "success_rate": 1.0,
+      "wilson95": [
+        0.9124,
+        1.0
+      ],
+      "mean_steps": 13.5,
+      "mean_time_s": 0.675,
+      "mean_max_force_n": 11.935,
+      "max_force_n": 18.2,
+      "mean_force_integral_ns": 1.1966,
+      "max_penetration_mm": 1.331,
+      "reasons": {
+        "success": 40
+      }
+    },
+    "[0.60,0.80]": {
+      "n": 40,
+      "success": 38,
+      "success_rate": 0.95,
+      "wilson95": [
+        0.835,
+        0.9862
+      ],
+      "mean_steps": 16.4,
+      "mean_time_s": 0.82,
+      "mean_max_force_n": 6.583,
+      "max_force_n": 13.521,
+      "mean_force_integral_ns": 1.9457,
+      "max_penetration_mm": 1.474,
+      "reasons": {
+        "success": 38,
+        "timeout": 2
+      }
+    },
+    "[0.80,1.00]": {
+      "n": 40,
+      "success": 33,
+      "success_rate": 0.825,
+      "wilson95": [
+        0.6805,
+        0.9125
+      ],
+      "mean_steps": 12.18,
+      "mean_time_s": 0.609,
+      "mean_max_force_n": 5.085,
+      "max_force_n": 8.643,
+      "mean_force_integral_ns": 0.4875,
+      "max_penetration_mm": 2.817,
+      "reasons": {
+        "penetration": 7,
+        "success": 33
+      }
+    }
+  },
+  "csv": "results/eval/p4_frictionDR_friction40_episodes.csv"
+}

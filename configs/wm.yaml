@@ -1,0 +1,17 @@
+data_root: logs/m2_2_1/episodes
+image_size: 64
+hist: 4
+stride: 2
+latent: 128
+batch_size: 16
+lr: 0.001
+epochs: 20
+overfit_epochs: 60
+overfit_episodes: 1
+stride_test: 1
+seed: 0
+out_dir: logs/m2_3_wm
+visual_kind: auto
+ema_decay: 0.99
+aux_weight: 0.5
+jam_horizon: 5
