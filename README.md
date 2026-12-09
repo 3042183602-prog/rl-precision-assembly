@@ -1,3 +1,5 @@
+**English** | [中文](README_zh.md)
+
 # Deep Reinforcement Learning for Robotic Precision Assembly
 
 Training and evaluation code for peg-in-hole precision assembly on a humanoid robot,
