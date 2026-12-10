@@ -178,6 +178,12 @@ def main() -> int:
         "phases": phases,
         "screenshot": str(shot) if shot else None,
         "grasp_model": "locking-grasp abstraction (MuJoCo weld equality)",
+        # This demo does NOT grasp. The fingers are only commanded closed and the object is then
+        # attached with a weld equality - it is carried by the constraint, not by contact. Measured
+        # in M4.4/Z1: the pads never touch the object and every phase reports servo_reached=false.
+        # A real contact grasp lives in scripts/z1_grasp_demo.py (see docs/Z1_GRASP_ROOT_CAUSE.md).
+        "grasp_is_physical": False,
+        "grasp_warning": "object is carried by a weld equality, NOT by finger contact",
         "peg_qpos_written_during_rollout": False,
         "control": "numerical IK -> 7 right-arm position actuators, task-space servo",
     }
