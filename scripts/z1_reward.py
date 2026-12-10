@@ -43,8 +43,10 @@ from typing import Any, Dict, Mapping, Tuple
 import numpy as np
 
 __all__ = [
-    "R1Params", "R1", "REWARD_VERSIONS", "DEFAULT_REWARD_VERSION",
-    "FEATURE_KEYS", "carry_gate", "reward_v1", "compute_reward",
+    "R1Params", "R1", "R1AParams", "R1A", "R2Params", "R2",
+    "REWARD_VERSIONS", "DEFAULT_REWARD_VERSION",
+    "FEATURE_KEYS", "carry_gate", "reward_v1", "reward_v1a", "reward_v2_stage4",
+    "compute_reward",
 ]
 
 
@@ -87,7 +89,80 @@ class R1Params:
 
 
 R1 = R1Params()
-REWARD_VERSIONS: Dict[str, R1Params] = {"r1": R1}
+
+
+@dataclass(frozen=True)
+class R2Params(R1Params):
+    """R1 plus stage-4 shaping (r2 core + the r2b release-approach additions).
+
+    r2's vertical term and one-shot release payment are unchanged.  The 4a -> 4b failure was
+    measured as: the policy carries at ~0.547 m, dives at 0.2-0.47 m/s through the pad, carries
+    at ~54 deg tilt while the release gate needs <=30 deg, and never commands the jaws open.
+    r2b therefore adds only *potential-based* approach terms (they pay progress and cannot be
+    farmed by an early failure) plus a positive opening-command term at the release pose, and
+    reduces the per-pad contact payment so holding cannot beat releasing.
+    """
+
+    w_z: float = 1.0
+    z_scale_m: float = 0.100
+    # the one-shot release payment (stage 4 only; the env decides eligibility and pays once)
+    release_bonus: float = 20.0
+    # potential-based 3-D approach to the release pose (goal xy, resting centre z), carried
+    # only.  This is the same construction that made 4a learn to stop at its measured hold.
+    w_release_approach: float = 20.0
+    release_scale_m: float = 0.300
+    # potential-based upright approach: pays becoming more upright while held over the goal.
+    w_tilt_approach: float = 2.0
+    tilt_scale_deg: float = 30.0
+    # dense opening command at the release pose: the inherited policy never opened its jaws,
+    # so give the otherwise sparse one-shot release payment a local gradient.
+    w_open: float = 1.0
+    release_pose_xy_m: float = 0.030
+    release_pose_z_tol_m: float = 0.012
+    # one-sided soft floor while held over the goal: stops the measured push-through-the-pad
+    # overshoot; it is zero at and above the resting centre.
+    w_floor: float = 2.0
+    floor_scale_m: float = 0.050
+    # R1 pays 0.05 per pad per step while held (0.10/step); over a 450-step attempt that is
+    # 45, comparable to the success terminal and a measured reason to keep holding.  4a reduced
+    # it to 0.01 for the same reason; 4b does too, so releasing can win.
+    w_grasp_per_pad: float = 0.01
+
+
+@dataclass(frozen=True)
+class R1AParams(R1Params):
+    """Stage 4a helper: a potential-based 3-D approach to the hold pose above the goal pad.
+
+    This is deliberately NOT the absolute vertical penalty used by r2-stage4.  Stage 4a must
+    first learn to STOP at a pose it has never been rewarded for stopping at; an absolute
+    penalty that switches on inside the goal xy region made the policy avoid that region
+    (measured: xy error grew to 200 mm during the first 4a attempt).  A potential cannot be
+    farmed: it pays only progress toward the hold pose and is zero while holding it.
+    """
+
+    w_hold: float = 20.0
+    hold_scale_m: float = 0.30
+    # One-shot payment the first time the object is held at the 4a pose.  It is paid at most
+    # once per episode and is far smaller than the success terminal, so it cannot substitute
+    # for the 13-step hold.
+    hold_bonus: float = 20.0
+    # Capped dwell payment: a local gradient for staying at the hold pose, but the episode
+    # total is capped well below the 40-point success terminal, so it cannot be farmed.
+    w_hold_dwell: float = 0.5
+    hold_dwell_cap: float = 5.0
+    # One-sided soft floor: discourage pushing the object below its goal resting height while
+    # it is still held over the pad (the first 4a attempt overshot into the pedestal).
+    w_floor: float = 2.0
+    # A small capped contact payment keeps the gripper closed while the policy learns to
+    # lower; 0.01/pad * 300 steps = 6, far below the 40 success terminal, so it cannot farm.
+    w_grasp_per_pad: float = 0.01
+
+
+R1A = R1AParams()
+R2 = R2Params()
+REWARD_VERSIONS: Dict[str, R1Params] = {
+    "r1": R1, "r1a": R1A, "r2-stage4": R2,
+}
 DEFAULT_REWARD_VERSION = "r1"
 
 #: Every key `reward_v1` reads.  The env builds exactly this dict; tests fabricate it.
@@ -112,11 +187,30 @@ FEATURE_KEYS = (
     "transport_phi",        # scalar: clip(1 - goal_dist / goal_dist0, 0, 1) (current)
     "transport_phi_prev",   # scalar: the same potential one step ago
     "goal_ok",              # bool: released and resting within tolerance of the goal
+    "obj_z",                # scalar: object centre world z
+    "z_goal_m",             # scalar: target object-centre z (4a hold or 4b rest)
+    "z_shape_gate",         # bool: held, xy inside goal tolerance, not released
+    "release_ok",           # bool: env-measured settled release window is complete
+    "hold_phi",             # scalar: clipped negative 3-D distance to the 4a hold pose
+    "hold_phi_prev",        # scalar: the same potential one step ago
+    "pay_hold_bonus",       # bool: env-gated one-shot for first reaching the 4a hold pose
+    "hold_ok",              # bool: at the 4a hold pose (grasped, xy/z within tolerance)
+    "hold_dwell_pay",       # float: env-capped dwell payment for this step
+    "below_rest_m",         # scalar: max(0, goal_rest_z - obj_z)
+    "opening_m",            # scalar: measured jaw opening (finger qpos), metres
+    "obj_diameter_m",       # scalar: measured object diameter, metres
+    "tilt_deg",             # scalar: measured object tilt from world +z, degrees
+    "on_goal_pad",          # bool: measured object <-> goal-pad contact
+    "release_phi",          # scalar: -clip(distance(obj, release pose) / release_scale, 0, 1)
+    "release_phi_prev",     # scalar: the same potential one step ago
+    "tilt_phi",             # scalar: -clip(tilt_deg / tilt_scale_deg, 0, 1)
+    "tilt_phi_prev",        # scalar: the same potential one step ago
     "action",               # (7,) clipped action
-    "stage",                # int 1..4
+    "stage",                # int 1..5 (5 == stage 4a; 4 == stage 4b)
     "pay_grasp_bonus",      # bool: env-gated one-shot
     "pay_lift_bonus",       # bool: env-gated one-shot
     "pay_success_bonus",    # bool: env-gated one-shot
+    "pay_release_bonus",    # bool: env-gated one-shot
 )
 
 
@@ -224,20 +318,117 @@ def reward_v1(f: Mapping[str, Any], params: Any = R1) -> Tuple[float, Dict[str, 
     return total, terms
 
 
+def reward_v1a(f: Mapping[str, Any], params: Any = R1A) -> Tuple[float, Dict[str, float]]:
+    """R1 plus a potential-based 3-D approach to the stage-4a hold pose.
+
+    phi = -clip(distance(object centre, hold pose) / hold_scale_m, 0, 1); the term is
+    w_hold * (phi_now - phi_prev) and is gated by the same carry gate as every other object
+    motion term.  It pays progress toward the hold pose and pays zero while holding it.
+    """
+    p = params
+    base_total, terms = reward_v1(f, p)
+    gate = carry_gate(f, p)
+    hold = float(gate) * float(_dc(p, "w_hold", 2.0)) * (
+        float(f["hold_phi"]) - float(f["hold_phi_prev"]))
+    hold_bonus = (float(_dc(p, "hold_bonus", 20.0))
+                  if (bool(f["pay_hold_bonus"]) and gate > 0.0) else 0.0)
+    dwell = float(f["hold_dwell_pay"]) if gate > 0.0 else 0.0
+    below = max(0.0, float(f["below_rest_m"]))
+    floor = 0.0
+    if gate > 0.0 and float(f["goal_dist_m"]) <= 0.030 and below > 0.0:
+        floor = -float(_dc(p, "w_floor", 2.0)) * min(below / 0.050, 1.0)
+    terms["hold_approach"] = hold
+    terms["hold_bonus"] = hold_bonus
+    terms["hold_dwell"] = dwell
+    terms["below_rest_penalty"] = floor
+    total = float(base_total + hold + hold_bonus + dwell + floor)
+    terms["total"] = total
+    return total, terms
+
+
+def reward_v2_stage4(f: Mapping[str, Any], params: Any = R2) -> Tuple[float, Dict[str, float]]:
+    """R1 plus the stage-4 terms.
+
+    1. vertical_shaping: -w_z * min(|z_obj - z_goal|/z_scale, 1), gated by z_shape_gate.
+    2. release_bonus: one-shot 20 paid only after the env has measured a complete settled
+       release window (release_ok) and the one-shot flag is clear.
+    3. release_approach: w * (release_phi - release_phi_prev), carry-gated, stage 4 only.
+       Potential-based: it pays lowering/centering progress and pays zero at the release pose,
+       so it cannot be farmed by hovering and does not reward an early failure.
+    4. tilt_approach: w * (tilt_phi - tilt_phi_prev) while carried over the goal, again
+       potential-based.  It pays becoming upright, not a per-step penalty for being tilted.
+    5. release_open_shaping: dense payment for commanding the jaws open while the object is
+       held at the release pose.  It pays a commanded action, never a success.
+    6. below_rest_floor: one-sided soft penalty when the still-held object is pushed below its
+       goal resting centre over the goal pad (the measured 4b overshoot).
+
+    Everything else is the unchanged R1 reward.  The frozen success predicate, release gate,
+    observation layout, action layout and physics are untouched.
+    """
+    p = params
+    base_total, terms = reward_v1(f, p)
+    stage = int(f["stage"])
+    gate = carry_gate(f, p)
+    z_term = 0.0
+    if stage in (4, 5) and bool(f["z_shape_gate"]) and gate > 0.0:
+        dz = abs(float(f["obj_z"]) - float(f["z_goal_m"]))
+        z_term = -float(_dc(p, "w_z", 1.0)) * min(dz / float(_dc(p, "z_scale_m", 0.10)), 1.0)
+    release = 0.0
+    if stage == 4 and bool(f["release_ok"]) and bool(f["pay_release_bonus"]):
+        release = float(_dc(p, "release_bonus", 20.0))
+
+    release_approach = 0.0
+    tilt_approach = 0.0
+    open_shaping = 0.0
+    floor = 0.0
+    if stage == 4 and gate > 0.0 and not bool(f.get("released", False)):
+        release_approach = float(_dc(p, "w_release_approach", 20.0)) * (
+            float(f["release_phi"]) - float(f["release_phi_prev"]))
+        if float(f["goal_dist_m"]) <= float(_dc(p, "release_pose_xy_m", 0.030)):
+            tilt_approach = float(_dc(p, "w_tilt_approach", 2.0)) * (
+                float(f["tilt_phi"]) - float(f["tilt_phi_prev"]))
+        goal_dist = float(f["goal_dist_m"])
+        obj_z = float(f["obj_z"])
+        z_goal = float(f["z_goal_m"])
+        if goal_dist <= float(_dc(p, "release_pose_xy_m", 0.030)):
+            below = max(0.0, z_goal - obj_z)
+            floor = -float(_dc(p, "w_floor", 2.0)) * min(
+                below / float(_dc(p, "floor_scale_m", 0.050)), 1.0)
+            if abs(obj_z - z_goal) <= float(_dc(p, "release_pose_z_tol_m", 0.012)):
+                a6 = float(np.clip(np.asarray(f["action"], float).reshape(-1)[6], -1.0, 1.0))
+                open_shaping = float(_dc(p, "w_open", 1.0)) * float(
+                    np.clip(0.5 * (1.0 + a6), 0.0, 1.0))
+
+    terms["vertical_shaping"] = float(z_term)
+    terms["release_bonus"] = float(release)
+    terms["release_approach"] = float(release_approach)
+    terms["tilt_approach"] = float(tilt_approach)
+    terms["release_open_shaping"] = float(open_shaping)
+    terms["below_rest_floor"] = float(floor)
+    total = float(base_total + z_term + release + release_approach + tilt_approach
+                  + open_shaping + floor)
+    terms["total"] = total
+    return total, terms
+
+
 def compute_reward(f: Mapping[str, Any], version: str = DEFAULT_REWARD_VERSION,
                    params: Any = None) -> Tuple[float, Dict[str, float]]:
-    """Dispatch by version string (only `r1` exists; the seam is for future versions)."""
+    """Dispatch by version string.  R1 is frozen; r2-stage4 adds only the two terms above."""
     if version not in REWARD_VERSIONS:
         raise ValueError("unknown reward version %r (known: %s)"
                          % (version, sorted(REWARD_VERSIONS)))
+    base = REWARD_VERSIONS[version]
     if params is None:
-        p = REWARD_VERSIONS[version]
+        p = base
     elif isinstance(params, R1Params):
         p = params
     else:
-        base = REWARD_VERSIONS[version]
         merged = {**base.as_dict(), **{k: v for k, v in dict(params).items()}}
-        p = R1Params(**merged)
+        p = type(base)(**merged)
     if version == "r1":
         return reward_v1(f, p)
+    if version == "r1a":
+        return reward_v1a(f, p)
+    if version == "r2-stage4":
+        return reward_v2_stage4(f, p)
     raise ValueError(version)

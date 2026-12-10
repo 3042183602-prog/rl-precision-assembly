@@ -1,0 +1,89 @@
+{
+  "tag": "ppo_stage4a_seed0",
+  "created_utc": "2026-12-10T09:28:20.575333+00:00",
+  "phase": "4a",
+  "internal_stage": 5,
+  "stage_name": "stage4a_hold_above_goal",
+  "seed": 0,
+  "budget_new_env_steps": 20000,
+  "init_from": "results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+  "init_from_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+  "init_num_timesteps": 121856,
+  "reward_version": "r1a",
+  "reward_params": {
+    "w_approach": 1.0,
+    "approach_scale_m": 0.2,
+    "w_align": 0.5,
+    "align_lateral_scale_m": 0.05,
+    "align_rot_scale_rad": 1.5707963267948966,
+    "align_rot_weight": 0.5,
+    "w_grasp_per_pad": 0.0,
+    "grasp_bonus": 5.0,
+    "w_lift": 2.0,
+    "lift_scale_m": 0.1,
+    "lift_bonus": 15.0,
+    "w_transport": 3.0,
+    "w_place": 2.0,
+    "w_contact_force": 0.02,
+    "force_soft_n": 5.0,
+    "force_penalty_cap_n": 25.0,
+    "contact_force_penalty_cap": 0.5,
+    "w_action": 0.05,
+    "penetration_eps_m": 0.004,
+    "penetration_penalty": 2.0,
+    "success_bonus": 40.0,
+    "w_hold": 3.0,
+    "hold_scale_m": 0.3,
+    "hold_bonus": 20.0
+  },
+  "training_env": {
+    "domain_randomisation": true,
+    "stage_max_steps": 600,
+    "train_max_episode_steps": 300,
+    "goal_tol_xy_m": 0.03,
+    "goal_tol_z_m": 0.015,
+    "stage4a_hold_steps": 13,
+    "stage4a_z_tol_m": 0.01,
+    "release_settle_steps": 15,
+    "scene": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/assets/scenes/z1_grasp_demo.xml",
+    "scene_sha256": "83c97577473f017f943ed3f133cc5165f4d655d0b09a40d7836107524bd79412",
+    "hold_z_m": 0.235,
+    "goal_rest_z_m": 0.185
+  },
+  "ppo": {
+    "policy": "MlpPolicy",
+    "net_arch": [
+      256,
+      256
+    ],
+    "learning_rate": 0.0002,
+    "ent_coef": 0.005,
+    "n_steps": 1024,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "device": "cpu",
+    "torch_threads": 4
+  },
+  "checkpoint_selection": {
+    "protocol": "deterministic held-out evaluation, DR on, every update",
+    "episodes": 8,
+    "seed_base": 910000,
+    "metric_order": [
+      "success_rate",
+      "release_bonus_rate",
+      "return_mean",
+      "fewer_steps"
+    ]
+  },
+  "software": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.5"
+  }
+}

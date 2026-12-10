@@ -1,0 +1,11 @@
+{
+  "stage": 4,
+  "requested_steps": 2000,
+  "measured_steps": 2000,
+  "episodes_completed": 3,
+  "wall_seconds": 2.1526,
+  "steps_per_second": 929.13,
+  "control_dt_s": 0.04,
+  "seed": 20240603,
+  "policy": "random uniform [-1, 1]"
+}

@@ -1,0 +1,390 @@
+{
+  "protocol": {
+    "episodes_per_policy_condition": 30,
+    "deterministic": true,
+    "seeds": "13000 + i, i=0..29 (fixed, no cherry-picking)",
+    "stage": 4,
+    "original_reset": true,
+    "domain_randomisation_levels": [
+      "nominal",
+      "pose_dr"
+    ],
+    "success_predicate": "frozen original stage-4 predicate",
+    "scripted_expert": "feasibility reference only; never counted as DRL",
+    "stage4b_selection": "final checkpoint after 30,720 new env steps; best also reported"
+  },
+  "geometry": {
+    "goal_pad_top_z_m": 0.055,
+    "object_half_height_m": 0.13,
+    "goal_resting_centre_z_m": 0.185,
+    "goal_xy": [
+      0.39999999999999997,
+      -0.285
+    ]
+  },
+  "comparison": {
+    "stage3_seed0": {
+      "kind": "stage3_original",
+      "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 27.882419306317267,
+          "steps_mean": 116.0,
+          "max_lift_mm_mean": 363.3825769430422,
+          "lowering_mm_mean": 410.9675959696417,
+          "final_xy_error_mm_mean": 137.94981401901026,
+          "final_z_error_mm_mean": 47.08501902659969,
+          "final_speed_mps_mean": 0.47285426171844985,
+          "tilt_deg_mean": 45.23183158604243,
+          "opening_mm_mean": 20.771487837497787,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 5.071961045551162,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.3286427509622449,
+            "y": -0.16693944690268764,
+            "z": 0.13791498097340027,
+            "tilt_deg": 45.23183158604243
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 28.118966263288335,
+          "steps_mean": 118.06666666666666,
+          "max_lift_mm_mean": 365.7973017630429,
+          "lowering_mm_mean": 419.405682755089,
+          "final_xy_error_mm_mean": 118.86097774111549,
+          "final_z_error_mm_mean": 53.1083809920462,
+          "final_speed_mps_mean": 0.43633896720878945,
+          "tilt_deg_mean": 51.95913750155519,
+          "opening_mm_mean": 20.367124502219617,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 11.491674372357972,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.32683940688619323,
+            "y": -0.19453882065380354,
+            "z": 0.13189161900795382,
+            "tilt_deg": 51.95913750155519
+          }
+        }
+      }
+    },
+    "stage4a_seed0": {
+      "kind": "stage4a_warm_start",
+      "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_stage4a_seed0/model_ppo_stage4a_seed0_best.zip",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 29.92934627275476,
+          "steps_mean": 144.0,
+          "max_lift_mm_mean": 370.08519074638156,
+          "lowering_mm_mean": 420.7827873622573,
+          "final_xy_error_mm_mean": 164.52934980208133,
+          "final_z_error_mm_mean": 50.197596615875824,
+          "final_speed_mps_mean": 0.23676529310038644,
+          "tilt_deg_mean": 106.07727805769542,
+          "opening_mm_mean": 20.555649708926286,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 5.006873056354962,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.23983221351545236,
+            "y": -0.3226322616771307,
+            "z": 0.13480240338412414,
+            "tilt_deg": 106.07727805769542
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 29.76669798867111,
+          "steps_mean": 140.86666666666667,
+          "max_lift_mm_mean": 367.85842801165376,
+          "lowering_mm_mean": 416.4535391360871,
+          "final_xy_error_mm_mean": 153.85427784188713,
+          "final_z_error_mm_mean": 48.09511112443336,
+          "final_speed_mps_mean": 0.22522725651707096,
+          "tilt_deg_mean": 91.75542492766652,
+          "opening_mm_mean": 20.47315164553367,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 5.275539950480155,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.2493838176426761,
+            "y": -0.3129672831633927,
+            "z": 0.13690488887556668,
+            "tilt_deg": 91.75542492766652
+          }
+        }
+      }
+    },
+    "stage4b_seed0_final": {
+      "kind": "stage4b_drl",
+      "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_stage4b_seed0/model_ppo_stage4b_seed0_final.zip",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 24.11421467159656,
+          "steps_mean": 63.0,
+          "max_lift_mm_mean": 178.71794418703763,
+          "lowering_mm_mean": 226.41338953033787,
+          "final_xy_error_mm_mean": 115.81783462217126,
+          "final_z_error_mm_mean": 47.195445343300285,
+          "final_speed_mps_mean": 0.1350652999304249,
+          "tilt_deg_mean": 1.795557932620945,
+          "opening_mm_mean": 20.645281825817733,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 2.1772922405568855,
+          "failure_phase_counts": {
+            "transport": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.31518020854121204,
+            "y": -0.20613699350483555,
+            "z": 0.1378045546566997,
+            "tilt_deg": 1.795557932620945
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 24.19220069489499,
+          "steps_mean": 64.5,
+          "max_lift_mm_mean": 184.2622193607543,
+          "lowering_mm_mean": 232.7158654748214,
+          "final_xy_error_mm_mean": 115.93705920795348,
+          "final_z_error_mm_mean": 47.95364611406716,
+          "final_speed_mps_mean": 0.14412854548444345,
+          "tilt_deg_mean": 3.169525667834738,
+          "opening_mm_mean": 20.723461773486214,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 3.7142798415420337,
+          "failure_phase_counts": {
+            "transport": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.313122965536025,
+            "y": -0.20829934131134492,
+            "z": 0.13704635388593284,
+            "tilt_deg": 3.169525667834738
+          }
+        }
+      }
+    },
+    "stage4b_seed0_best": {
+      "kind": "stage4b_drl_selected",
+      "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_stage4b_seed0/model_ppo_stage4b_seed0_best.zip",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 24.90413718282336,
+          "steps_mean": 81.0,
+          "max_lift_mm_mean": 253.69657716824793,
+          "lowering_mm_mean": 299.0363179560066,
+          "final_xy_error_mm_mean": 135.6934723905218,
+          "final_z_error_mm_mean": 44.83974078775878,
+          "final_speed_mps_mean": 0.12828123792606366,
+          "tilt_deg_mean": 26.237753806985395,
+          "opening_mm_mean": 21.3740300088209,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 3.032174543349933,
+          "failure_phase_counts": {
+            "transport": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.26484162529272154,
+            "y": -0.29703877883691854,
+            "z": 0.1401602592122412,
+            "tilt_deg": 26.237753806985395
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 22.031126437078946,
+          "steps_mean": 69.8,
+          "max_lift_mm_mean": 255.0967292471082,
+          "lowering_mm_mean": 325.4985579402822,
+          "final_xy_error_mm_mean": 95.48559822168782,
+          "final_z_error_mm_mean": 69.90182869317395,
+          "final_speed_mps_mean": 1.373983753327114,
+          "tilt_deg_mean": 64.3658734745988,
+          "opening_mm_mean": 4.739430241473864,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "on_goal_pad_seen_rate": 0.0,
+          "came_to_rest_rate": 0.0,
+          "peak_contact_force_n_max": 8.601476092559139,
+          "failure_phase_counts": {
+            "transport": 28,
+            "lower": 2
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          },
+          "final_pose_mean": {
+            "x": 0.3103982400010984,
+            "y": -0.31443849428050824,
+            "z": 0.11509817130682602,
+            "tilt_deg": 64.3658734745988
+          }
+        }
+      }
+    },
+    "scripted_expert": {
+      "kind": "scripted_reference",
+      "checkpoint": "scripts/z1_env.py::ScriptedGraspPolicy",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 30,
+          "success_rate": 1.0,
+          "wilson95_low": 0.8864866068260312,
+          "wilson95_high": 0.9999999999999999,
+          "return_mean": 84.21907567289459,
+          "steps_mean": 127.0,
+          "max_lift_mm_mean": 103.39129157436751,
+          "lowering_mm_mean": 103.44734783025494,
+          "final_xy_error_mm_mean": 5.564580672939807,
+          "final_z_error_mm_mean": 0.44394374411252374,
+          "final_speed_mps_mean": 0.010431889883902158,
+          "tilt_deg_mean": 5.028222038683282,
+          "opening_mm_mean": 76.27607789225938,
+          "release_rate": 1.0,
+          "on_goal_pad_rate": 1.0,
+          "on_goal_pad_seen_rate": 1.0,
+          "came_to_rest_rate": 1.0,
+          "peak_contact_force_n_max": 5.18823346259349,
+          "failure_phase_counts": {
+            "success": 30
+          },
+          "terminations": {
+            "success": 30
+          },
+          "final_pose_mean": {
+            "x": 0.40400200111263873,
+            "y": -0.2811336651515816,
+            "z": 0.1854439437441125,
+            "tilt_deg": 5.028222038683282
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 30,
+          "success_rate": 1.0,
+          "wilson95_low": 0.8864866068260312,
+          "wilson95_high": 0.9999999999999999,
+          "return_mean": 84.96814228416844,
+          "steps_mean": 139.9,
+          "max_lift_mm_mean": 103.24064337970043,
+          "lowering_mm_mean": 103.73880106947313,
+          "final_xy_error_mm_mean": 8.12520575957968,
+          "final_z_error_mm_mean": 0.20075857117935095,
+          "final_speed_mps_mean": 0.010923687067349513,
+          "tilt_deg_mean": 2.0848695540050337,
+          "opening_mm_mean": 76.27050331765784,
+          "release_rate": 1.0,
+          "on_goal_pad_rate": 1.0,
+          "on_goal_pad_seen_rate": 1.0,
+          "came_to_rest_rate": 0.9333333333333333,
+          "peak_contact_force_n_max": 5.430394952184554,
+          "failure_phase_counts": {
+            "success": 30
+          },
+          "terminations": {
+            "success": 30
+          },
+          "final_pose_mean": {
+            "x": 0.40372472609459503,
+            "y": -0.28431890807170673,
+            "z": 0.18500184231022734,
+            "tilt_deg": 2.0848695540050337
+          }
+        }
+      }
+    }
+  },
+  "episodes": 300,
+  "wall_seconds": 72.047
+}

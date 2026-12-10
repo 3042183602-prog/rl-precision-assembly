@@ -1,0 +1,307 @@
+{
+  "tag": "ppo_curriculum_seed0",
+  "seed": 0,
+  "config": "config.json",
+  "throughput_probe": {
+    "stage": 4,
+    "requested_steps": 2000,
+    "measured_steps": 2000,
+    "episodes_completed": 3,
+    "wall_seconds": 2.2264,
+    "steps_per_second": 898.32,
+    "control_dt_s": 0.04,
+    "seed": 20240601,
+    "policy": "random uniform [-1, 1]"
+  },
+  "stage_ladder": [
+    {
+      "stage": 1,
+      "stage_name": "reach_grasp",
+      "budget_env_steps": 30000,
+      "env_steps": 30720,
+      "model_num_timesteps_after": 30720,
+      "wall_seconds": 49.857,
+      "init_from": null,
+      "best_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage1_best.zip",
+      "best_eval": {
+        "stage": 1,
+        "episodes": 8,
+        "seeds": [
+          810000,
+          810001,
+          810002,
+          810003,
+          810004,
+          810005,
+          810006,
+          810007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 62.895361451620744,
+        "return_std": 0.4532330192470417,
+        "steps_mean": 28.25,
+        "lift_mm_mean": 83.41070072831982,
+        "goal_dist_mm_mean": 92.35022692687951,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint_env_steps": 30720,
+        "checkpoint_stage_env_steps": 30720,
+        "seed": 0,
+        "tag": "ppo_curriculum_seed0",
+        "eval_index": 3
+      },
+      "final_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage1_final.zip",
+      "final_eval": {
+        "stage": 1,
+        "episodes": 8,
+        "seeds": [
+          830000,
+          830001,
+          830002,
+          830003,
+          830004,
+          830005,
+          830006,
+          830007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 62.864183793802795,
+        "return_std": 0.3270229870970152,
+        "steps_mean": 26.875,
+        "lift_mm_mean": 82.47739537216755,
+        "goal_dist_mm_mean": 91.1200660391645,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage1_final.zip",
+        "kind": "final"
+      },
+      "candidate_evaluations": 3
+    },
+    {
+      "stage": 2,
+      "stage_name": "grasp_lift",
+      "budget_env_steps": 50000,
+      "env_steps": 50176,
+      "model_num_timesteps_after": 80896,
+      "wall_seconds": 83.222,
+      "init_from": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage1_best.zip",
+      "best_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage2_best.zip",
+      "best_eval": {
+        "stage": 2,
+        "episodes": 8,
+        "seeds": [
+          820000,
+          820001,
+          820002,
+          820003,
+          820004,
+          820005,
+          820006,
+          820007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 63.331534891034714,
+        "return_std": 0.09096506860838723,
+        "steps_mean": 28.25,
+        "lift_mm_mean": 124.41436561296848,
+        "goal_dist_mm_mean": 88.25304339337325,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint_env_steps": 71680,
+        "checkpoint_stage_env_steps": 40960,
+        "seed": 0,
+        "tag": "ppo_curriculum_seed0",
+        "eval_index": 4
+      },
+      "final_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage2_final.zip",
+      "final_eval": {
+        "stage": 2,
+        "episodes": 8,
+        "seeds": [
+          840000,
+          840001,
+          840002,
+          840003,
+          840004,
+          840005,
+          840006,
+          840007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 63.158308734160585,
+        "return_std": 0.03203052907358507,
+        "steps_mean": 26.875,
+        "lift_mm_mean": 128.37973817117032,
+        "goal_dist_mm_mean": 107.68058061071933,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage2_final.zip",
+        "kind": "final"
+      },
+      "candidate_evaluations": 5
+    },
+    {
+      "stage": 3,
+      "stage_name": "lift_transport",
+      "budget_env_steps": 50000,
+      "env_steps": 50176,
+      "model_num_timesteps_after": 121856,
+      "wall_seconds": 97.94,
+      "init_from": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage2_best.zip",
+      "best_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+      "best_eval": {
+        "stage": 3,
+        "episodes": 8,
+        "seeds": [
+          830000,
+          830001,
+          830002,
+          830003,
+          830004,
+          830005,
+          830006,
+          830007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 67.91455819081324,
+        "return_std": 0.20801946412547653,
+        "steps_mean": 57.375,
+        "lift_mm_mean": 361.14994312851695,
+        "goal_dist_mm_mean": 14.415496860988819,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint_env_steps": 121856,
+        "checkpoint_stage_env_steps": 50176,
+        "seed": 0,
+        "tag": "ppo_curriculum_seed0",
+        "eval_index": 5
+      },
+      "final_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_final.zip",
+      "final_eval": {
+        "stage": 3,
+        "episodes": 8,
+        "seeds": [
+          850000,
+          850001,
+          850002,
+          850003,
+          850004,
+          850005,
+          850006,
+          850007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 8,
+        "success_rate": 1.0,
+        "return_mean": 68.0022770394471,
+        "return_std": 0.09483431950686996,
+        "steps_mean": 57.125,
+        "lift_mm_mean": 362.37118667183375,
+        "goal_dist_mm_mean": 11.719706399834479,
+        "failures": {
+          "success": 8
+        },
+        "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_final.zip",
+        "kind": "final"
+      },
+      "candidate_evaluations": 5
+    },
+    {
+      "stage": 4,
+      "stage_name": "pick_and_place",
+      "budget_env_steps": 150000,
+      "env_steps": 150528,
+      "model_num_timesteps_after": 272384,
+      "wall_seconds": 339.527,
+      "init_from": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+      "best_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage4_best.zip",
+      "best_eval": {
+        "stage": 4,
+        "episodes": 8,
+        "seeds": [
+          840000,
+          840001,
+          840002,
+          840003,
+          840004,
+          840005,
+          840006,
+          840007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 0,
+        "success_rate": 0.0,
+        "return_mean": 71.91875266474753,
+        "return_std": 0.0743206198746841,
+        "steps_mean": 600.0,
+        "lift_mm_mean": 242.48123842163255,
+        "goal_dist_mm_mean": 84.59041976848798,
+        "failures": {
+          "truncated": 8
+        },
+        "checkpoint_env_steps": 265216,
+        "checkpoint_stage_env_steps": 143360,
+        "seed": 0,
+        "tag": "ppo_curriculum_seed0",
+        "eval_index": 14
+      },
+      "final_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage4_final.zip",
+      "final_eval": {
+        "stage": 4,
+        "episodes": 8,
+        "seeds": [
+          860000,
+          860001,
+          860002,
+          860003,
+          860004,
+          860005,
+          860006,
+          860007
+        ],
+        "deterministic": true,
+        "domain_randomisation": true,
+        "successes": 0,
+        "success_rate": 0.0,
+        "return_mean": 22.89708293852601,
+        "return_std": 0.18504012625559169,
+        "steps_mean": 53.375,
+        "lift_mm_mean": -48.093384381718636,
+        "goal_dist_mm_mean": 124.96203759796254,
+        "failures": {
+          "object_knocked_off_pedestal": 8
+        },
+        "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage4_final.zip",
+        "kind": "final"
+      },
+      "candidate_evaluations": 15
+    }
+  ],
+  "total_env_steps": 281600,
+  "wall_seconds_total": 574.469,
+  "deliverable_checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0.zip",
+  "status": "complete",
+  "deliverable_source": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage4_best.zip"
+}

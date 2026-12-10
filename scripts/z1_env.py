@@ -105,22 +105,39 @@ HOLD_STEPS = 8              # consecutive steps a success condition must hold (0
 GOAL_TOL_XY_M = 0.030       # stage 3/4: object xy within 30 mm of the goal xy
 GOAL_TOL_Z_M = 0.015        # stage 4: object centre within 15 mm of the resting height
 REST_SPEED_MPS = 0.030      # stage 4: |object linear velocity| for "resting"
+REST_ANG_SPEED_RADPS = 0.50 # stage 4b release gate: |object angular velocity| for "resting"
 RELEASE_OPENING_M = 0.010   # stage 4: opening at least object diameter + 10 mm to count as open
+# ---- stage 4a (internal stage id 5): hold the object just above the goal pad, no release
+#: Fallback only.  The real stage-4a target is the MEASURED carrying height of the inherited
+#: policy at the goal xy, supplied per seed through the env constructor (see M2.6).
+STAGE_4A_CLEARANCE_M = 0.300
+STAGE_4A_Z_TOL_M = 0.020       # hold z tolerance, measured on the object centre
+STAGE_4A_HOLD_STEPS = 13       # 0.52 s at 25 Hz
+# ---- stage 4b release-bonus gates (all measured, all in SI units)
+RELEASE_PAD_FORCE_N = 0.05     # both pad forces must stay below this (no load-bearing pad contact)
+RELEASE_SETTLE_STEPS = 15      # 0.60 s of simultaneous settle conditions
+RELEASE_TILT_MAX_DEG = 30.0    # upright-enough for the 260 mm rod to rest on the 50 mm pad
+RELEASE_LOWER_TOL_M = 0.012    # opening may start only when object centre is this close to rest z
 FORCE_FAIL_N = 40.0         # total contact force on the object that aborts the episode
 FALL_MARGIN_M = 0.045       # object centre this far below its rest height == knocked off
 OBJECT_ESCAPE_M = 0.60      # object centre this far from its start xy == lost
-STAGE_MAX_STEPS = {1: 300, 2: 400, 3: 500, 4: 600}   # per-stage step budget
+STAGE_MAX_STEPS = {1: 300, 2: 400, 3: 500, 4: 600, 5: 600}   # per-stage step budget
+#: Public curriculum names.  Stage 5 is the internal id for "4a"; stage 4 is "4b" and keeps
+#: the ORIGINAL success predicate untouched so all previous stage-4 artifacts remain comparable.
 STAGE_NAMES = {
     1: "reach_grasp",
     2: "grasp_lift",
     3: "lift_transport",
     4: "pick_and_place",
+    5: "stage4a_hold_above_goal",
 }
 STAGE_GOALS = {
     1: "TCP between the pads around the object, both pads in contact, held 8 steps",
     2: "stage 1 held and the object lifted >= 50 mm, held 8 steps",
     3: "stage 2 held and the object xy within 30 mm of the goal xy",
     4: "stage 2 held, object released, resting within 30 mm xy / 15 mm z of the goal",
+    5: "grasp held, object xy within 30 mm of goal and centre within 20 mm of the measured "
+       "carrying height above the pad top for 13 consecutive steps, without releasing",
 }
 
 # ---- goal placement (needs a static pad for the placement stage; stage 1-3 ignore it)
@@ -207,6 +224,8 @@ class Z1PickPlaceEnv(gym.Env):
                  add_goal_pad: bool = ADD_GOAL_PAD,
                  lead_max_m: float = CMD_LEAD_MAX_M,
                  ik_max_iter: int = IK_MAX_ITER,
+                 reset_mode: str = "original",
+                 stage4a_clearance_m: Optional[float] = None,
                  render_mode: Optional[str] = None):
         super().__init__()
         self.scene_path = Path(scene_path) if scene_path else SCENE_PATH
@@ -225,11 +244,19 @@ class Z1PickPlaceEnv(gym.Env):
         #: the reward function so a one-shot bonus can never fire on a state the reward itself
         #: would not pay for (that bug cost the scripted episode its grasp/lift bonuses).
         base = REWARD_VERSIONS[reward_version]
-        self.reward_p = R1Params(**{**base.as_dict(), **(reward_params or {})})
+        self.reward_p = type(base)(**{**base.as_dict(), **(reward_params or {})})
         self.ik_max_iter = int(ik_max_iter)
         self.lead_max_m = float(lead_max_m)
         self.render_mode = render_mode
         self.add_goal_pad = bool(add_goal_pad)
+        if reset_mode not in ("original", "hold_ready", "mixed"):
+            raise ValueError("reset_mode must be 'original', 'hold_ready' or 'mixed'")
+        #: Curriculum-only reset distribution.  'hold_ready' starts the object already grasped
+        #: just above the goal pad; it is used ONLY for stage-4a/4b training.  Every formal
+        #: evaluation and every video uses the original reset (reset_mode='original').
+        self.reset_mode = str(reset_mode)
+        self.stage4a_clearance_m = float(
+            STAGE_4A_CLEARANCE_M if stage4a_clearance_m is None else stage4a_clearance_m)
 
         self.model, self.data = self._load_model()
         self._assert_no_cheat()
@@ -342,6 +369,9 @@ class Z1PickPlaceEnv(gym.Env):
             self.goal_top_z = self.pedestal_top_z
         self.goal_rest_z = self.goal_top_z + self.obj_half_height
         self.goal_pos = np.array([self.goal_xy[0], self.goal_xy[1], self.goal_rest_z])
+        #: Stage-4a target: object CENTRE at the MEASURED carrying height above the pad top.
+        self.hold_z = float(self.goal_top_z + self.stage4a_clearance_m)
+        self.goal_hold_pos = np.array([self.goal_xy[0], self.goal_xy[1], self.hold_z])
 
         # right arm
         self.ik = RightArmKinematics(m)
@@ -433,6 +463,21 @@ class Z1PickPlaceEnv(gym.Env):
         self._success_bonus_counted = False
         self._grasp_hold = 0
         self._success_hold = 0
+        # ---- stage 4a / 4b bookkeeping
+        self._hold_steps = 0              # consecutive stage-4a pose-hold steps
+        self._release_started = False     # first opening transition seen this episode
+        self._release_start_z = None      # object centre z when that transition happened
+        self._release_early = False       # released from above the documented lowering gate
+        self._release_clear_steps = 0     # consecutive fully-settled, pad-free steps
+        self._release_bonus_paid = False
+        self._release_bonus_counted = False
+        self._hold_bonus_paid = False
+        self._hold_bonus_counted = False
+        self._hold_dwell_paid = 0.0
+        self._ever_grasped = False
+        self._prev_hold_phi = 0.0
+        self._prev_release_phi = 0.0
+        self._prev_tilt_phi = 0.0
         self._feature_keys_checked = False
         self.object_qpos_writes = 0        # total writes of the object free-joint qpos
         self.object_qpos_writes_in_step = 0
@@ -494,6 +539,41 @@ class Z1PickPlaceEnv(gym.Env):
         self.data.qpos[a + 6] = math.sin(0.5 * float(yaw))
         self.object_qpos_writes += 1
 
+    def _init_hold_ready_state(self) -> None:
+        """Curriculum reset: object already grasped 10 mm above the stage-4a hold pose.
+
+        This is a RESET-TIME initialisation only (the same object-qpos writer used by every
+        reset); it is never called during step(), and it is never used by formal evaluation or
+        video.  It gives the stage-4a/4b PPO learner a chance to practise lowering/holding
+        instead of dying during transport in every 80-step episode.  The fingertips are placed
+        in contact around the object, with no weld, mocap or external force.
+        """
+        self._set_object_pose(self.goal_xy, 0.0, z=float(self.hold_z + 0.010))
+        mujoco.mj_forward(self.model, self.data)
+        obj_p = np.asarray(self.data.qpos[self.obj_qadr:self.obj_qadr + 3], dtype=float)
+        tcp_target = self.grasp_pose(obj_p)
+        sol = self.sik.solve(tcp_target, R_SIDE,
+                             q_seed=np.asarray(self.model.qpos0[self.arm_qadr]),
+                             max_iter=400, tol_p=1e-4, tol_rot=1e-3)
+        self.data.qpos[self.arm_qadr] = np.clip(sol["q"], self.arm_lo, self.arm_hi)
+        self.data.ctrl[self.arm_ctrl] = np.clip(sol["q"], self.arm_lo, self.arm_hi)
+        # finger joint target that puts the pad faces at object diameter + 2 mm
+        half = 0.5 * max(0.0, self.jaw_opening0 - (self.obj_diameter + 0.002))
+        ql, qr = -half, half
+        self.data.qpos[self.finger_qadr[0]] = ql
+        self.data.qpos[self.finger_qadr[1]] = qr
+        self.data.ctrl[self.finger_ctrl[0]] = ql
+        self.data.ctrl[self.finger_ctrl[1]] = qr
+        mujoco.mj_forward(self.model, self.data)
+        self.obj_start = np.asarray(obj_p, dtype=float).copy()
+        self.grasp_tcp = np.asarray(tcp_target, dtype=float).copy()
+        self.park_tcp = self.park_pose(self.obj_start)
+        self.goal_dist0 = max(float(np.linalg.norm(self.obj_start[:2] - self.goal_xy)), 1e-3)
+        self._finger_cmd = np.array([ql, qr], dtype=float)
+        tcp_meas, _ = self.sik.tcp()
+        self._tcp_cmd = np.asarray(tcp_meas, dtype=float).copy()
+        self._R_cmd = R_SIDE.copy()
+
     # ---------------------------------------------------------------- reset
     def reset(self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None):
         super().reset(seed=seed)
@@ -501,6 +581,12 @@ class Z1PickPlaceEnv(gym.Env):
         if "stage" in options:
             self.set_stage(options["stage"])
         randomise = bool(options.get("domain_randomisation", self.domain_randomisation))
+        init_mode = str(options.get("init", self.reset_mode))
+        if init_mode == "mixed":
+            # 50/50 curriculum: half the training episodes practice the hold/lower sub-skill,
+            # half keep the full original transport distribution so the stage-3 skill is not
+            # forgotten.  Formal evaluation never uses this mode.
+            init_mode = "hold_ready" if float(self.np_random.random()) < 0.5 else "original"
 
         m, d = self.model, self.data
         rng = self.np_random
@@ -554,6 +640,8 @@ class Z1PickPlaceEnv(gym.Env):
         self._tcp_cmd = np.asarray(tcp, dtype=float).copy()
         self._R_cmd = R_SIDE.copy()
         self._finger_cmd = np.zeros(2)
+        if init_mode == "hold_ready" and self.stage in (4, 5):
+            self._init_hold_ready_state()
         self.cmd_lo = np.array([self.obj_start[0] - CMD_BACK_M,
                                 self.obj_start[1] - CMD_SIDE_M,
                                 CMD_MIN_Z])
@@ -565,6 +653,9 @@ class Z1PickPlaceEnv(gym.Env):
         st = self._status()
         self._prev_lift_phi = st["lift_phi"]
         self._prev_transport_phi = st["transport_phi"]
+        self._prev_hold_phi = st["hold_phi"]
+        self._prev_release_phi = st["release_phi"]
+        self._prev_tilt_phi = st["tilt_phi"]
         self._prev_tcp = np.asarray(st["tcp"], dtype=float).copy()
         self._prev_lateral = float(st["lateral"])
         self._prev_rot_error = float(np.linalg.norm(rotvec(R_SIDE @ st["R"].T)))
@@ -574,6 +665,7 @@ class Z1PickPlaceEnv(gym.Env):
             "obj_start": self.obj_start.tolist(),
             "grasp_tcp": self.grasp_tcp.tolist(),
             "goal_pos": self.goal_pos.tolist(),
+            "goal_hold_pos": self.goal_hold_pos.tolist(),
             "reset_ik_error_mm": 1000.0 * float(sol["pos_error"]),
             "reset_joint_margin_rad": float(sol["joint_margin"]),
             "tcp_meas": np.asarray(tcp).tolist(),
@@ -618,9 +710,18 @@ class Z1PickPlaceEnv(gym.Env):
         tcp = np.asarray(tcp, dtype=float)
         obj_p = np.asarray(d.qpos[self.obj_qadr:self.obj_qadr + 3], dtype=float)
         obj_v = np.asarray(d.qvel[self.obj_dofadr:self.obj_dofadr + 3], dtype=float)
+        obj_w = np.asarray(d.qvel[self.obj_dofadr + 3:self.obj_dofadr + 6], dtype=float)
         force_vec, f_left, f_right = self._contact_forces()
         opening = self.jaw_opening()
         rel = R.T @ (obj_p - tcp)
+        on_goal_pad = False
+        if self.goal_pad_geom >= 0:
+            for i in range(d.ncon):
+                c = d.contact[i]
+                pair = {int(c.geom1), int(c.geom2)}
+                if self.obj_geom in pair and self.goal_pad_geom in pair:
+                    on_goal_pad = True
+                    break
 
         both = bool(f_left > CONTACT_EPS_N and f_right > CONTACT_EPS_N)
         in_gripper = bool(
@@ -640,15 +741,44 @@ class Z1PickPlaceEnv(gym.Env):
                        and abs(float(obj_p[2]) - self.goal_rest_z) <= GOAL_TOL_Z_M
                        and speed <= REST_SPEED_MPS)
         lateral = float(np.linalg.norm(rel[1:3]))
+        tilt_deg = self._object_tilt_deg()
+        hold_ok = bool(in_gripper and both and not released
+                       and goal_dist <= GOAL_TOL_XY_M
+                       and abs(float(obj_p[2]) - self.hold_z) <= STAGE_4A_Z_TOL_M)
+        hold_scale = float(getattr(self.reward_p, "hold_scale_m", 0.30))
+        hold_dist = float(np.linalg.norm(obj_p - self.goal_hold_pos))
+        hold_phi = float(-np.clip(hold_dist / max(hold_scale, 1e-6), 0.0, 1.0))
+        release_scale = float(getattr(self.reward_p, "release_scale_m", 0.30))
+        release_dist = float(np.linalg.norm(obj_p - self.goal_pos))
+        release_phi = float(-np.clip(release_dist / max(release_scale, 1e-6), 0.0, 1.0))
+        tilt_scale = float(getattr(self.reward_p, "tilt_scale_deg", 30.0))
+        tilt_phi = float(-np.clip(tilt_deg / max(tilt_scale, 1e-6), 0.0, 1.0))
         return {
-            "tcp": tcp, "R": R, "obj_pos": obj_p, "obj_vel": obj_v,
+            "tcp": tcp, "R": R, "obj_pos": obj_p, "obj_vel": obj_v, "obj_ang_vel": obj_w,
             "force_vec": force_vec, "force_total": float(np.linalg.norm(force_vec)),
             "pad_force": (f_left, f_right), "both_pads_contact": both,
             "in_gripper": in_gripper, "penetration": float(penetration),
             "opening": float(opening), "lift": lift, "lift_phi": lift_phi,
             "goal_dist": goal_dist, "transport_phi": transport_phi,
             "goal_ok": goal_ok, "released": released, "speed": speed, "lateral": lateral,
+            "tilt_deg": float(tilt_deg), "ang_speed": float(np.linalg.norm(obj_w)),
+            "hold_z": float(self.hold_z), "hold_ok": hold_ok,
+            "hold_dist": hold_dist, "hold_phi": hold_phi,
+            "release_dist": release_dist, "release_phi": release_phi,
+            "tilt_phi": tilt_phi,
+            "pad_clear": bool(max(f_left, f_right) < RELEASE_PAD_FORCE_N),
+            "on_goal_pad": bool(on_goal_pad),
         }
+
+    def _object_tilt_deg(self) -> float:
+        """Angle between the object's local +z axis and world +z, in degrees."""
+        q = np.asarray(self.data.qpos[self.obj_qadr + 3:self.obj_qadr + 7], dtype=float)
+        n = float(np.linalg.norm(q))
+        if n < 1e-12:
+            return 0.0
+        w, x, y, z = (q / n).tolist()
+        r22 = 1.0 - 2.0 * (x * x + y * y)   # world-z component of the body z axis
+        return float(math.degrees(math.acos(float(np.clip(r22, -1.0, 1.0)))))
 
     def _observe(self) -> np.ndarray:
         d, m = self.data, self.model
@@ -717,10 +847,14 @@ class Z1PickPlaceEnv(gym.Env):
 
         st = self._status()
         lift_phi, transport_phi = st["lift_phi"], st["transport_phi"]
+        self._update_release_bookkeeping(st)
 
         success = self._is_success(st)
         self._success_hold = self._success_hold + 1 if success else 0
-        terminated_success = self._success_hold >= HOLD_STEPS
+        # Stage 4a already requires a 13-step hold inside _is_success; do not demand a second
+        # 8-step hold on top of it.  Stages 1-4 keep the original HOLD_STEPS gate exactly.
+        required_hold = 1 if self.stage == 5 else HOLD_STEPS
+        terminated_success = self._success_hold >= required_hold
         failure = self._failure_reason(st)
         terminated = bool(terminated_success or failure is not None)
         if terminated_success and not self._success_bonus_paid:
@@ -738,6 +872,8 @@ class Z1PickPlaceEnv(gym.Env):
             self._grasp_bonus_paid = True
             if st["lift"] >= LIFT_MIN_M:
                 self._lift_bonus_paid = True
+            if self.stage == 5 and st["hold_ok"]:
+                self._hold_bonus_paid = True
 
         feats = {
             "tcp_pos": st["tcp"],
@@ -760,12 +896,42 @@ class Z1PickPlaceEnv(gym.Env):
             "transport_phi": transport_phi,
             "transport_phi_prev": self._prev_transport_phi,
             "goal_ok": st["goal_ok"],
+            "obj_z": float(st["obj_pos"][2]),
+            "z_goal_m": float(self.hold_z if self.stage == 5 else self.goal_rest_z),
+            "z_shape_gate": bool(
+                self.stage in (4, 5)
+                and st["goal_dist"] <= GOAL_TOL_XY_M
+                and not st["released"]
+                and carry_gate(gate_state, self.reward_p) > 0.0),
+            "release_ok": bool(self._release_clear_steps >= RELEASE_SETTLE_STEPS
+                               and not self._release_early),
+            "hold_phi": float(st["hold_phi"]),
+            "hold_phi_prev": float(self._prev_hold_phi),
             "action": a,
             "stage": self.stage,
             "pay_grasp_bonus": self._grasp_bonus_paid and not self._grasp_bonus_counted,
             "pay_lift_bonus": self._lift_bonus_paid and not self._lift_bonus_counted,
             "pay_success_bonus": self._success_bonus_paid and not self._success_bonus_counted,
+            "pay_release_bonus": (self._release_bonus_paid and not self._release_bonus_counted),
+            "pay_hold_bonus": self._hold_bonus_paid and not self._hold_bonus_counted,
+            "hold_ok": bool(st["hold_ok"]),
+            "hold_dwell_pay": 0.0,
+            "below_rest_m": max(0.0, float(self.goal_rest_z - st["obj_pos"][2])),
+            "opening_m": float(st["opening"]),
+            "obj_diameter_m": float(self.obj_diameter),
+            "tilt_deg": float(st["tilt_deg"]),
+            "on_goal_pad": bool(st["on_goal_pad"]),
+            "release_phi": float(st["release_phi"]),
+            "release_phi_prev": float(self._prev_release_phi),
+            "tilt_phi": float(st["tilt_phi"]),
+            "tilt_phi_prev": float(self._prev_tilt_phi),
         }
+        if (self.stage == 5 and st["hold_ok"]
+                and self._hold_dwell_paid < self.reward_p.hold_dwell_cap):
+            amount = min(float(self.reward_p.w_hold_dwell),
+                         float(self.reward_p.hold_dwell_cap) - self._hold_dwell_paid)
+            feats["hold_dwell_pay"] = amount
+            self._hold_dwell_paid += amount
         if not self._feature_keys_checked:
             missing = [k for k in FEATURE_KEYS if k not in feats]
             if missing:
@@ -779,7 +945,14 @@ class Z1PickPlaceEnv(gym.Env):
             self._lift_bonus_counted = True
         if feats["pay_success_bonus"]:
             self._success_bonus_counted = True
+        if feats["pay_release_bonus"]:
+            self._release_bonus_counted = True
+        if feats["pay_hold_bonus"]:
+            self._hold_bonus_counted = True
         self._prev_lift_phi, self._prev_transport_phi = lift_phi, transport_phi
+        self._prev_hold_phi = float(st["hold_phi"])
+        self._prev_release_phi = float(st["release_phi"])
+        self._prev_tilt_phi = float(st["tilt_phi"])
         self._prev_tcp = np.asarray(st["tcp"], dtype=float).copy()
         self._prev_lateral = float(st["lateral"])
         self._prev_rot_error = rot_err_now
@@ -799,10 +972,24 @@ class Z1PickPlaceEnv(gym.Env):
             "in_gripper": st["in_gripper"],
             "both_pads_contact": st["both_pads_contact"],
             "pad_force": list(st["pad_force"]),
+            "force_total_n": float(st["force_total"]),
             "opening_m": st["opening"],
             "penetration_m": st["penetration"],
             "grasp_hold": self._grasp_hold,
             "success_hold": self._success_hold,
+            "hold_steps": self._hold_steps,
+            "hold_ok": st["hold_ok"],
+            "hold_z_m": self.hold_z,
+            "object_tilt_deg": st["tilt_deg"],
+            "object_speed_mps": st["speed"],
+            "object_ang_speed_radps": st["ang_speed"],
+            "on_goal_pad": st["on_goal_pad"],
+            "released": st["released"],
+            "release_started": self._release_started,
+            "release_start_z_m": self._release_start_z,
+            "release_early": self._release_early,
+            "release_clear_steps": self._release_clear_steps,
+            "release_bonus_paid": self._release_bonus_paid,
             "cmd_lead_clipped": lead_clipped,
             "ik_pos_error_m": float(sol["pos_error"]),
             "ik_rot_error_rad": float(sol["rot_error"]),
@@ -826,10 +1013,59 @@ class Z1PickPlaceEnv(gym.Env):
             return bool(self._grasp_hold >= HOLD_STEPS and lifted)
         if self.stage == 3:
             return bool(self._grasp_hold >= HOLD_STEPS and lifted and at_goal_xy)
-        # stage 4: the object must be RELEASED and resting at the goal, so "held" cannot be
+        if self.stage == 5:
+            # Stage 4a: hold the MEASURED carrying pose above the goal pad, still grasping.
+            hold = bool(held and not st["released"]
+                        and at_goal_xy
+                        and abs(float(st["obj_pos"][2]) - self.hold_z) <= STAGE_4A_Z_TOL_M)
+            self._hold_steps = self._hold_steps + 1 if hold else 0
+            return bool(self._hold_steps >= STAGE_4A_HOLD_STEPS)
+        # stage 4 (4b): the object must be RELEASED and resting at the goal, so "held" cannot be
         # part of the predicate here - the hand has to let go.  The lift/transport part of the
         # task is implied by the object physically being at the goal height on the goal pad.
+        # THIS IS THE ORIGINAL, FROZEN STAGE-4 SUCCESS PREDICATE.
         return bool(st["released"] and st["goal_ok"] and at_goal_xy)
+
+    def _update_release_bookkeeping(self, st: Dict[str, Any]) -> None:
+        """Stage-4b one-shot release gate.  All quantities are measured, not commanded.
+
+        The bonus cannot be farmed by (a) carrying the object through the goal region, (b)
+        opening while the pads still bear load, (c) opening from high and letting the object
+        fall, or (d) touching the pad while still moving: it requires a consecutive 0.60 s
+        window of open jaws, pad forces < 50 mN, actual goal-pad contact, xy/z/tilt within
+        tolerance and both linear and angular speed below the rest thresholds.  The lowering
+        gate is latched at the FIRST opening transition, so a later settle cannot rescue a
+        high drop.
+        """
+        if self.stage != 4:
+            return
+        carried = carry_gate({
+            "in_gripper": st["in_gripper"],
+            "both_pads_contact": st["both_pads_contact"],
+            "penetration_m": st["penetration"],
+        }, self.reward_p) > 0.0
+        if carried:
+            self._ever_grasped = True
+        # first opening transition after a real grasp
+        if (getattr(self, "_ever_grasped", False) and not self._release_started
+                and st["opening"] > self.obj_diameter + 0.002):
+            self._release_started = True
+            self._release_start_z = float(st["obj_pos"][2])
+            self._release_early = bool(
+                self._release_start_z > self.goal_rest_z + RELEASE_LOWER_TOL_M)
+        settled = bool(
+            st["released"]
+            and st["pad_clear"]
+            and st["on_goal_pad"]
+            and st["goal_dist"] <= GOAL_TOL_XY_M
+            and abs(float(st["obj_pos"][2]) - self.goal_rest_z) <= GOAL_TOL_Z_M
+            and st["tilt_deg"] <= RELEASE_TILT_MAX_DEG
+            and st["speed"] <= REST_SPEED_MPS
+            and st["ang_speed"] <= REST_ANG_SPEED_RADPS
+            and not self._release_early)
+        self._release_clear_steps = self._release_clear_steps + 1 if settled else 0
+        if self._release_clear_steps >= RELEASE_SETTLE_STEPS:
+            self._release_bonus_paid = True
 
     def _failure_reason(self, st: Dict[str, Any]) -> Optional[str]:
         if st["force_total"] > FORCE_FAIL_N:
@@ -869,7 +1105,10 @@ class Z1PickPlaceEnv(gym.Env):
                         "left_inner_y_m": self.left_inner_y,
                         "right_inner_y_m": self.right_inner_y},
             "goal": {"xy": self.goal_xy.tolist(), "top_z_m": self.goal_top_z,
-                     "rest_z_m": self.goal_rest_z, "pad": self.add_goal_pad},
+                     "rest_z_m": self.goal_rest_z, "hold_z_m": self.hold_z,
+                     "stage4a_clearance_m": self.stage4a_clearance_m,
+                     "stage4a_z_tol_m": STAGE_4A_Z_TOL_M,
+                     "pad": self.add_goal_pad},
             "control": {"dt_s": self.control_dt, "substeps": self.n_substeps},
             "invariants": {"neq": int(self.model.neq), "nmocap": int(self.model.nmocap)},
             "max_episode_steps": self.max_episode_steps,

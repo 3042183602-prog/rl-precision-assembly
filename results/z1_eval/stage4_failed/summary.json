@@ -1,0 +1,300 @@
+{
+  "protocol": {
+    "episodes_per_policy_condition": 30,
+    "deterministic": true,
+    "seeds": "9000 + 1000*4 + i, i=0..29",
+    "stage": 4,
+    "original_reset": true,
+    "domain_randomisation_levels": [
+      "nominal",
+      "pose_dr"
+    ],
+    "success_predicate": "frozen original stage-4 predicate",
+    "stage4b": "NOT RUN because gate G3 failed"
+  },
+  "comparison": {
+    "stage3_seed0": {
+      "kind": "stage3_original",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 27.882419306317267,
+          "steps_mean": 116.0,
+          "max_lift_mm_mean": 363.3825769430422,
+          "lowering_mm_mean": 410.9675959696417,
+          "final_xy_error_mm_mean": 137.94981401901026,
+          "final_z_error_mm_mean": 47.08501902659969,
+          "final_speed_mps_mean": 0.47285426171844985,
+          "tilt_deg_mean": 45.23183158604243,
+          "opening_mm_mean": 20.771487837497787,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 5.071961045551162,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 28.118966263288335,
+          "steps_mean": 118.06666666666666,
+          "max_lift_mm_mean": 365.7973017630429,
+          "lowering_mm_mean": 419.405682755089,
+          "final_xy_error_mm_mean": 118.86097774111549,
+          "final_z_error_mm_mean": 53.1083809920462,
+          "final_speed_mps_mean": 0.43633896720878945,
+          "tilt_deg_mean": 51.95913750155519,
+          "opening_mm_mean": 20.367124502219617,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 11.491674372357972,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        }
+      }
+    },
+    "stage4a_seed0": {
+      "kind": "stage4a",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 29.92934627275476,
+          "steps_mean": 144.0,
+          "max_lift_mm_mean": 370.08519074638156,
+          "lowering_mm_mean": 420.7827873622573,
+          "final_xy_error_mm_mean": 164.52934980208133,
+          "final_z_error_mm_mean": 50.197596615875824,
+          "final_speed_mps_mean": 0.23676529310038644,
+          "tilt_deg_mean": 106.07727805769542,
+          "opening_mm_mean": 20.555649708926286,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 5.006873056354962,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 29.76669798867111,
+          "steps_mean": 140.86666666666667,
+          "max_lift_mm_mean": 367.85842801165376,
+          "lowering_mm_mean": 416.4535391360871,
+          "final_xy_error_mm_mean": 153.85427784188713,
+          "final_z_error_mm_mean": 48.09511112443336,
+          "final_speed_mps_mean": 0.22522725651707096,
+          "tilt_deg_mean": 91.75542492766652,
+          "opening_mm_mean": 20.47315164553367,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 5.275539950480155,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        }
+      }
+    },
+    "stage3_seed2": {
+      "kind": "stage3_original",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 24.75502995625281,
+          "steps_mean": 80.0,
+          "max_lift_mm_mean": 231.08279868350803,
+          "lowering_mm_mean": 279.92850749139933,
+          "final_xy_error_mm_mean": 151.53793829258834,
+          "final_z_error_mm_mean": 48.34570880789126,
+          "final_speed_mps_mean": 0.2030191823726669,
+          "tilt_deg_mean": 15.985595022346837,
+          "opening_mm_mean": 25.18289853002479,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 7.422288680348356,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 28.039555278664995,
+          "steps_mean": 119.93333333333334,
+          "max_lift_mm_mean": 248.84780337318304,
+          "lowering_mm_mean": 297.7862750251074,
+          "final_xy_error_mm_mean": 178.4112069358886,
+          "final_z_error_mm_mean": 48.43847165192441,
+          "final_speed_mps_mean": 0.22201572319052723,
+          "tilt_deg_mean": 33.761869896838895,
+          "opening_mm_mean": 22.040843137428283,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 13.213352142572841,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        }
+      }
+    },
+    "stage4a_seed2": {
+      "kind": "stage4a",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 24.980838764544504,
+          "steps_mean": 83.0,
+          "max_lift_mm_mean": 256.7946544809847,
+          "lowering_mm_mean": 306.5316997184435,
+          "final_xy_error_mm_mean": 156.65477740257393,
+          "final_z_error_mm_mean": 49.237045237458766,
+          "final_speed_mps_mean": 0.16025009032687565,
+          "tilt_deg_mean": 18.055387687096434,
+          "opening_mm_mean": 24.506341449657985,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 5.886294640298154,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 0,
+          "success_rate": 0.0,
+          "wilson95_low": 0.0,
+          "wilson95_high": 0.11351339317396876,
+          "return_mean": 25.279488933900513,
+          "steps_mean": 86.4,
+          "max_lift_mm_mean": 277.1816751159058,
+          "lowering_mm_mean": 325.6920005392025,
+          "final_xy_error_mm_mean": 159.4302801852242,
+          "final_z_error_mm_mean": 48.010325423296656,
+          "final_speed_mps_mean": 0.17202643972265938,
+          "tilt_deg_mean": 20.362724763343543,
+          "opening_mm_mean": 24.252739360826702,
+          "release_rate": 0.0,
+          "on_goal_pad_rate": 0.0,
+          "peak_contact_force_n_max": 9.190668246798628,
+          "failure_phase_counts": {
+            "lower": 30
+          },
+          "terminations": {
+            "object_knocked_off_pedestal": 30
+          }
+        }
+      }
+    },
+    "stage4b_seed0": {
+      "status": "NOT RUN: G3 failed, stage 4b training was not started"
+    },
+    "stage4b_seed2": {
+      "status": "NOT RUN: G3 failed, stage 4b training was not started"
+    },
+    "scripted_expert": {
+      "kind": "scripted_reference",
+      "conditions": {
+        "nominal": {
+          "episodes": 30,
+          "successes": 30,
+          "success_rate": 1.0,
+          "wilson95_low": 0.8864866068260312,
+          "wilson95_high": 0.9999999999999999,
+          "return_mean": 84.21907567289459,
+          "steps_mean": 127.0,
+          "max_lift_mm_mean": 103.39129157436751,
+          "lowering_mm_mean": 103.44734783025494,
+          "final_xy_error_mm_mean": 5.564580672939807,
+          "final_z_error_mm_mean": 0.44394374411252374,
+          "final_speed_mps_mean": 0.010431889883902158,
+          "tilt_deg_mean": 5.028222038683282,
+          "opening_mm_mean": 76.27607789225938,
+          "release_rate": 1.0,
+          "on_goal_pad_rate": 1.0,
+          "peak_contact_force_n_max": 5.18823346259349,
+          "failure_phase_counts": {
+            "success": 30
+          },
+          "terminations": {
+            "success": 30
+          }
+        },
+        "pose_dr": {
+          "episodes": 30,
+          "successes": 30,
+          "success_rate": 1.0,
+          "wilson95_low": 0.8864866068260312,
+          "wilson95_high": 0.9999999999999999,
+          "return_mean": 84.96814228416844,
+          "steps_mean": 139.9,
+          "max_lift_mm_mean": 103.24064337970043,
+          "lowering_mm_mean": 103.73880106947313,
+          "final_xy_error_mm_mean": 8.12520575957968,
+          "final_z_error_mm_mean": 0.20075857117935095,
+          "final_speed_mps_mean": 0.010923687067349513,
+          "tilt_deg_mean": 2.0848695540050337,
+          "opening_mm_mean": 76.27050331765784,
+          "release_rate": 1.0,
+          "on_goal_pad_rate": 1.0,
+          "peak_contact_force_n_max": 5.430394952184554,
+          "failure_phase_counts": {
+            "success": 30
+          },
+          "terminations": {
+            "success": 30
+          }
+        }
+      }
+    }
+  },
+  "wall_seconds": -0.0,
+  "rows": 300
+}

@@ -1,0 +1,10 @@
+{
+  "path": "results/z1_eval/stage4_failed/scripted_expert_success.mp4",
+  "policy": "scripted expert (environment feasibility reference, NOT DRL)",
+  "seed": 9000,
+  "success": true,
+  "steps": 127,
+  "frames": 128,
+  "return": 84.21907567289458,
+  "termination": "success"
+}

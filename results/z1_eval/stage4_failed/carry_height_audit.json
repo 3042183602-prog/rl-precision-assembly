@@ -1,0 +1,18 @@
+{
+  "protocol": "8 deterministic DR-on episodes of each stage-3 best at stage 3; object centre z at the terminating goal success",
+  "coordinate_convention": "object CENTRE z; goal pad top=0.055; object half-height=0.130; resting centre=0.185",
+  "seed0": {
+    "object_z_mean_m": 0.5472,
+    "height_above_pad_top_m": 0.4922,
+    "stage4a_hold_z_m": 0.5472,
+    "lowering_span_to_rest_m": 0.3622,
+    "stage3_goal_xy_mm_mean": 13.3
+  },
+  "seed2": {
+    "object_z_mean_m": 0.3284,
+    "height_above_pad_top_m": 0.2734,
+    "stage4a_hold_z_m": 0.3284,
+    "lowering_span_to_rest_m": 0.1434,
+    "stage3_goal_xy_mm_mean": 7.6
+  }
+}

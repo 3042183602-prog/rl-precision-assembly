@@ -1,0 +1,33 @@
+{
+  "protocol": "8 deterministic episodes per seed, DR on, stage 5 (4a), measured carry height; seeds 910000+100*seed+k",
+  "results": {
+    "seed0": {
+      "successes": 7,
+      "episodes": 8,
+      "xy_error_mm_mean": 29.77,
+      "z_error_mm_mean": 321.34,
+      "tilt_deg_mean": 53.84,
+      "release_rate": 0.0,
+      "hold_steps_mean": 11.375,
+      "clearance_m": 0.492,
+      "hold_z_m": 0.547,
+      "hold_error_mm_mean": 1.7,
+      "hold_error_mm_max": 5.2,
+      "passes_per_seed_gate": true
+    },
+    "seed2": {
+      "successes": 0,
+      "episodes": 8,
+      "xy_error_mm_mean": 159.28,
+      "z_error_mm_mean": 47.74,
+      "tilt_deg_mean": 19.29,
+      "release_rate": 0.0,
+      "hold_steps_mean": 0.0,
+      "clearance_m": 0.273,
+      "hold_z_m": 0.328,
+      "hold_error_mm_mean": null,
+      "passes_per_seed_gate": false
+    }
+  },
+  "gate": "FAIL overall: seed0 7/8 passes, seed2 0/8 fails the >=6/8 requirement"
+}

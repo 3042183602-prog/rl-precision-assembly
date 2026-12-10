@@ -1,0 +1,91 @@
+{
+  "tag": "ppo_curriculum_seed1",
+  "created_utc": "2026-12-10T07:12:27.671940+00:00",
+  "seed": 1,
+  "stage_budgets": {
+    "1": 30000,
+    "2": 50000,
+    "3": 50000,
+    "4": 150000
+  },
+  "stage_names": {
+    "1": "reach_grasp",
+    "2": "grasp_lift",
+    "3": "lift_transport",
+    "4": "pick_and_place"
+  },
+  "stage_max_steps": {
+    "1": 300,
+    "2": 400,
+    "3": 500,
+    "4": 600
+  },
+  "curriculum": {
+    "order": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "initialise_stage_k_from_stage_k_minus_1": true,
+    "initialise_from": "held-out-evaluated best checkpoint of the previous stage",
+    "same_seed_across_stages": true
+  },
+  "training_env": {
+    "class": "Z1PickPlaceEnv",
+    "domain_randomisation": true,
+    "reward_version": "r1",
+    "scene": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/assets/scenes/z1_grasp_demo.xml",
+    "scene_sha256": "83c97577473f017f943ed3f133cc5165f4d655d0b09a40d7836107524bd79412",
+    "control_dt_s": 0.04
+  },
+  "ppo": {
+    "policy": "MlpPolicy",
+    "net_arch": [
+      256,
+      256
+    ],
+    "gamma": 0.99,
+    "n_steps": 1024,
+    "batch_size": 256,
+    "learning_rate": 0.0003,
+    "clip_range": 0.2,
+    "ent_coef": 0.005,
+    "n_epochs": 10,
+    "gae_lambda": 0.95,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "device": "cpu",
+    "torch_threads": 3,
+    "torch_deterministic": false
+  },
+  "checkpoint_selection": {
+    "method": "deterministic held-out evaluation (not training return)",
+    "episodes_per_candidate": 8,
+    "eval_every_env_steps": 10000,
+    "eval_seed_base": 800000,
+    "domain_randomisation": true,
+    "metric_order": [
+      "success_rate",
+      "return_mean",
+      "fewer_steps"
+    ]
+  },
+  "throughput_probe": {
+    "stage": 4,
+    "requested_steps": 2000,
+    "measured_steps": 2000,
+    "episodes_completed": 4,
+    "wall_seconds": 2.4028,
+    "steps_per_second": 832.37,
+    "control_dt_s": 0.04,
+    "seed": 20240602,
+    "policy": "random uniform [-1, 1]"
+  },
+  "software": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.5"
+  }
+}

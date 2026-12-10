@@ -34,7 +34,8 @@ from z1_env import (  # noqa: E402
     Z1PickPlaceEnv, _run_scripted_episode, _run_standstill_episode,
 )
 from z1_reward import (  # noqa: E402
-    FEATURE_KEYS, REWARD_VERSIONS, carry_gate, compute_reward, reward_v1,
+    FEATURE_KEYS, R2, REWARD_VERSIONS, carry_gate, compute_reward, reward_v1,
+    reward_v2_stage4,
 )
 
 
@@ -67,11 +68,31 @@ def base_features(**over) -> dict:
         "transport_phi": 0.0,
         "transport_phi_prev": 0.0,
         "goal_ok": False,
+        "obj_z": 0.285,
+        "z_goal_m": 0.185,
+        "z_shape_gate": True,
+        "release_ok": False,
+        "hold_phi": 0.0,
+        "hold_phi_prev": 0.0,
+        "pay_hold_bonus": False,
+        "hold_ok": False,
+        "hold_dwell_pay": 0.0,
+        "below_rest_m": 0.0,
+        "opening_m": 0.022,
+        "obj_diameter_m": 0.022,
+        "tilt_deg": 0.0,
+        "on_goal_pad": False,
+        "release_phi": -0.40,
+        "release_phi_prev": -0.40,
+        "tilt_phi": 0.0,
+        "tilt_phi_prev": 0.0,
+        "released": False,
         "action": np.zeros(ACTION_DIM),
         "stage": 4,
         "pay_grasp_bonus": False,
         "pay_lift_bonus": False,
         "pay_success_bonus": False,
+        "pay_release_bonus": False,
     }
     f.update(over)
     return f
@@ -340,11 +361,14 @@ def test_approach_reward_is_progress_based_not_time_based():
 
 
 def test_reward_versions_are_explicit():
-    assert "r1" in REWARD_VERSIONS
+    assert "r1" in REWARD_VERSIONS and "r2-stage4" in REWARD_VERSIONS
     f = base_features()
     a, _ = compute_reward(f, "r1")
     b, _ = compute_reward(f)
     assert a == b
+    c, _ = compute_reward(f, "r2-stage4")
+    d, _ = reward_v2_stage4(f)
+    assert abs(c - d) < 1e-12
     try:
         compute_reward(f, "r99")
     except ValueError:
@@ -398,7 +422,8 @@ def test_curriculum_stage_switch():
     assert env.stage == 1
     _, info = env.reset(seed=0)
     assert info["stage"] == 1
-    assert set(STAGE_NAMES) == {1, 2, 3, 4} == set(STAGE_GOALS)
+    assert set(STAGE_NAMES) == {1, 2, 3, 4, 5} == set(STAGE_GOALS)
+    assert STAGE_NAMES[5] == "stage4a_hold_above_goal"
     try:
         env.set_stage(7)
     except ValueError:
@@ -432,6 +457,201 @@ def test_stage_dependent_success():
     env._grasp_hold = z1_env.HOLD_STEPS - 1
     assert not env._is_success(st_goal), "stage 4 also requires release + rest at the goal"
     assert env._is_success(dict(st_goal, released=True, goal_ok=True))
+
+
+# ------------------------------------------------------------------ stage 4a / 4b
+def test_stage4a_hold_success_requires_13_steps_and_no_release():
+    env = make_env(stage=5, domain_randomisation=False)
+    env.reset(seed=0)
+    st = {"in_gripper": True, "both_pads_contact": True, "lift": 0.1,
+          "goal_dist": 0.01, "obj_pos": np.array([*env.goal_xy, env.hold_z]),
+          "released": False}
+    env.stage = 5
+    for k in range(z1_env.STAGE_4A_HOLD_STEPS - 1):
+        assert not env._is_success(st), k
+    assert env._is_success(st), "the 13th consecutive hold step must succeed"
+    env._hold_steps = 0
+    assert not env._is_success(dict(st, released=True)), "opening must break the 4a hold"
+    env._hold_steps = 0
+    assert not env._is_success(dict(st, obj_pos=np.array([*env.goal_xy, env.hold_z + 0.02])))
+
+
+def test_r2_vertical_shaping_is_gated_and_logged():
+    high = base_features(obj_z=0.285, z_goal_m=0.185, z_shape_gate=True,
+                         stage=4)
+    total, terms = reward_v2_stage4(high)
+    assert abs(terms["vertical_shaping"] + 1.0) < 1e-9, terms
+    assert terms["total"] == total
+    # outside the xy tolerance / not held / already released: exactly zero
+    for over in ({"z_shape_gate": False},
+                 {"in_gripper": False, "both_pads_contact": False},
+                 {"stage": 3}):
+        f = base_features(obj_z=0.285, z_goal_m=0.185, z_shape_gate=True, stage=4)
+        f.update(over)
+        _, t = reward_v2_stage4(f)
+        assert t["vertical_shaping"] == 0.0, (over, t)
+    # at the target height the penalty vanishes; waiting high is negative, never positive
+    _, at = reward_v2_stage4(base_features(obj_z=0.185, z_goal_m=0.185, z_shape_gate=True))
+    assert abs(at["vertical_shaping"]) < 1e-12
+    assert terms["vertical_shaping"] < 0.0
+
+
+def test_r2_release_bonus_is_one_shot_and_forbidden_states_are_zero():
+    ok = base_features(release_ok=True, pay_release_bonus=True, stage=4)
+    total, terms = reward_v2_stage4(ok)
+    assert terms["release_bonus"] == R2.release_bonus
+    for over in ({"pay_release_bonus": False}, {"release_ok": False},
+                 {"stage": 5}, {"stage": 3}):
+        f = base_features(release_ok=True, pay_release_bonus=True, stage=4)
+        f.update(over)
+        _, t = reward_v2_stage4(f)
+        assert t["release_bonus"] == 0.0, (over, t)
+    # the env pays the flag once: a second call with the counted flag clear would pay again,
+    # so the environment, not the reward, owns the one-shot latch (tested below).
+
+
+def test_r2b_below_rest_floor_is_one_sided_and_stage4_only():
+    # Held over the goal but pushed 50 mm below the resting centre: saturates at -w_floor.
+    low = base_features(obj_z=0.135, z_goal_m=0.185, z_shape_gate=True, stage=4, goal_dist_m=0.01)
+    _, t = reward_v2_stage4(low)
+    assert abs(t["below_rest_floor"] + R2.w_floor) < 1e-9, t
+    # At or above the resting centre it is exactly zero (never pays for being high).
+    _, at = reward_v2_stage4(base_features(obj_z=0.185, z_goal_m=0.185, stage=4, goal_dist_m=0.01))
+    assert abs(at["below_rest_floor"]) < 1e-12
+    _, high = reward_v2_stage4(base_features(obj_z=0.285, z_goal_m=0.185, stage=4, goal_dist_m=0.01))
+    assert abs(high["below_rest_floor"]) < 1e-12
+    # Not held / outside xy tolerance / stage 5 / released: zero.
+    for over in ({"in_gripper": False, "both_pads_contact": False},
+                 {"goal_dist_m": 0.050},
+                 {"stage": 5},
+                 {"released": True}):
+        f = base_features(obj_z=0.135, z_goal_m=0.185, stage=4, goal_dist_m=0.01)
+        f.update(over)
+        _, tt = reward_v2_stage4(f)
+        assert tt["below_rest_floor"] == 0.0, (over, tt)
+
+
+def test_r2b_open_shaping_gives_a_local_opening_gradient_at_release_pose():
+    closed = base_features(stage=4, goal_dist_m=0.01, obj_z=0.185, action=np.array([0, 0, 0, 0, 0, 0, -1.0]))
+    opening = base_features(stage=4, goal_dist_m=0.01, obj_z=0.185, action=np.array([0, 0, 0, 0, 0, 0, 1.0]))
+    _, tc = reward_v2_stage4(closed)
+    _, to = reward_v2_stage4(opening)
+    assert abs(tc["release_open_shaping"]) < 1e-12, tc
+    assert abs(to["release_open_shaping"] - R2.w_open) < 1e-12, to
+    # It is only paid while held at the release pose: high above it, released, or stage 5 -> 0.
+    for over in ({"obj_z": 0.285},
+                 {"released": True},
+                 {"stage": 5},
+                 {"in_gripper": False, "both_pads_contact": False},
+                 {"goal_dist_m": 0.050}):
+        f = base_features(stage=4, goal_dist_m=0.01, obj_z=0.185, action=np.array([0, 0, 0, 0, 0, 0, 1.0]))
+        f.update(over)
+        _, tt = reward_v2_stage4(f)
+        assert tt["release_open_shaping"] == 0.0, (over, tt)
+
+
+def test_r2b_release_approach_and_tilt_are_potential_based():
+    # Progress toward the release pose pays; no progress pays exactly zero; moving away is
+    # negative.  This is a potential, so hovering at the goal cannot farm it.
+    near = base_features(stage=4, goal_dist_m=0.01, release_phi=-0.10,
+                         release_phi_prev=-0.40)
+    still = base_features(stage=4, goal_dist_m=0.01, release_phi=-0.40,
+                          release_phi_prev=-0.40)
+    away = base_features(stage=4, goal_dist_m=0.01, release_phi=-0.40,
+                         release_phi_prev=-0.10)
+    _, tn = reward_v2_stage4(near)
+    _, ts = reward_v2_stage4(still)
+    _, ta = reward_v2_stage4(away)
+    assert tn["release_approach"] > 0.0 > ta["release_approach"]
+    assert abs(ts["release_approach"]) < 1e-12
+    # Upright progress over the goal pays; being tilted and staying tilted pays zero.
+    _, up = reward_v2_stage4(base_features(stage=4, goal_dist_m=0.01,
+                                           tilt_phi=-0.20, tilt_phi_prev=-0.80))
+    assert abs(up["tilt_approach"] - R2.w_tilt_approach * 0.60) < 1e-9, up
+    _, hold_tilt = reward_v2_stage4(base_features(stage=4, goal_dist_m=0.01,
+                                                  tilt_phi=-0.80, tilt_phi_prev=-0.80))
+    assert abs(hold_tilt["tilt_approach"]) < 1e-12
+    for over in ({"stage": 5}, {"in_gripper": False, "both_pads_contact": False},
+                 {"released": True}):
+        f = base_features(stage=4, goal_dist_m=0.01, release_phi=-0.10,
+                          release_phi_prev=-0.40, tilt_phi=-0.20, tilt_phi_prev=-0.80)
+        f.update(over)
+        _, tt = reward_v2_stage4(f)
+        assert tt["release_approach"] == 0.0, (over, tt)
+
+
+def _synthetic_release_state(env, z, released=True, pad_clear=True, on_pad=True,
+                             speed=0.0, ang=0.0, tilt=0.0):
+    return {
+        "in_gripper": False, "both_pads_contact": False, "penetration": 0.0,
+        "opening": env.obj_diameter + 0.020 if released else env.obj_diameter * 0.5,
+        "released": bool(released), "pad_clear": bool(pad_clear),
+        "on_goal_pad": bool(on_pad), "goal_dist": 0.0,
+        "obj_pos": np.array([*env.goal_xy, float(z)]),
+        "tilt_deg": float(tilt), "speed": float(speed), "ang_speed": float(ang),
+    }
+
+
+def test_release_gate_rejects_high_drop_held_object_and_moving_pad_touch():
+    env = make_env(stage=4, domain_randomisation=False)
+    env.reset(seed=0)
+    env._ever_grasped = True
+    # (a) opening from high: latch early, never pay even if it later settles
+    high = _synthetic_release_state(env, env.hold_z, released=True)
+    env._update_release_bookkeeping(high)
+    assert env._release_early and env._release_start_z == env.hold_z
+    low = _synthetic_release_state(env, env.goal_rest_z)
+    for _ in range(30):
+        env._update_release_bookkeeping(low)
+    assert not env._release_bonus_paid, "a high drop must not earn the release bonus"
+    # (b) gripper still bearing load (pads touching) while the object sits on the pad
+    env2 = make_env(stage=4, domain_randomisation=False)
+    env2.reset(seed=0)
+    env2._ever_grasped = True
+    supported = _synthetic_release_state(env2, env2.goal_rest_z, released=True,
+                                         pad_clear=False)
+    env2._update_release_bookkeeping(supported)
+    for _ in range(30):
+        env2._update_release_bookkeeping(supported)
+    assert not env2._release_bonus_paid, "opening while the pads still support the object"
+    # (c) object touches the pad but is still moving
+    env3 = make_env(stage=4, domain_randomisation=False)
+    env3.reset(seed=0)
+    env3._ever_grasped = True
+    moving = _synthetic_release_state(env3, env3.goal_rest_z, speed=0.20)
+    for _ in range(30):
+        env3._update_release_bookkeeping(moving)
+    assert not env3._release_bonus_paid, "a moving object must not count as settled"
+    # (d) object merely passes the goal region while still held
+    env4 = make_env(stage=4, domain_randomisation=False)
+    env4.reset(seed=0)
+    env4._ever_grasped = True
+    held = _synthetic_release_state(env4, env4.goal_rest_z, released=False,
+                                    pad_clear=False)
+    for _ in range(30):
+        env4._update_release_bookkeeping(held)
+    assert not env4._release_bonus_paid, "passing through while held must pay nothing"
+    # (e) the genuine state DOES pay, once
+    env5 = make_env(stage=4, domain_randomisation=False)
+    env5.reset(seed=0)
+    env5._ever_grasped = True
+    good = _synthetic_release_state(env5, env5.goal_rest_z)
+    for _ in range(z1_env.RELEASE_SETTLE_STEPS + 2):
+        env5._update_release_bookkeeping(good)
+    assert env5._release_bonus_paid
+    assert env5._release_clear_steps >= z1_env.RELEASE_SETTLE_STEPS
+
+
+def test_stage4_success_predicate_is_unchanged():
+    env = make_env(stage=4)
+    env.reset(seed=0)
+    st = {"in_gripper": True, "both_pads_contact": True, "lift": 0.1,
+          "goal_dist": 0.01, "goal_ok": True, "released": True,
+          "obj_pos": np.array([*env.goal_xy, env.goal_rest_z])}
+    assert env._is_success(st)
+    assert not env._is_success(dict(st, released=False))
+    assert not env._is_success(dict(st, goal_ok=False))
+    assert not env._is_success(dict(st, goal_dist=0.031))
 
 
 # ------------------------------------------------------------------ geometry / failure

@@ -1,0 +1,17 @@
+{
+  "path": "results/z1_eval/policy_demo.mp4",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed1/model_ppo_curriculum_seed1_stage4_best.zip",
+  "stage": 4,
+  "seed": 12000,
+  "deterministic": true,
+  "domain_randomisation": false,
+  "camera": "peg_in_hole_assembly",
+  "fps": 25,
+  "frames": 601,
+  "env_steps": 600,
+  "duration_s": 24.04,
+  "success": false,
+  "return": 71.93202404008511,
+  "max_lift_mm": 364.9541111113055,
+  "termination": "truncated"
+}

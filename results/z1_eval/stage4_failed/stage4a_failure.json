@@ -1,0 +1,17 @@
+{
+  "path": "results/z1_eval/stage4_failed/stage4a_failure.mp4",
+  "checkpoint": "results/z1_runs/ppo_stage4a_seed0/model_ppo_stage4a_seed0_best.zip",
+  "stage": 4,
+  "seed": 9000,
+  "deterministic": true,
+  "domain_randomisation": false,
+  "camera": "peg_in_hole_assembly",
+  "fps": 25,
+  "frames": 145,
+  "env_steps": 144,
+  "duration_s": 5.8,
+  "success": false,
+  "return": 29.929346272754767,
+  "max_lift_mm": 370.08519074638144,
+  "termination": "object_knocked_off_pedestal"
+}

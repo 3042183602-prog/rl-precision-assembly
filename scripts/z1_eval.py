@@ -206,8 +206,8 @@ def run_episode(env: Z1PickPlaceEnv, policy: BasePolicy, stage: int, seed: int,
     peak_force_n = 0.0
     grasp_left: Optional[float] = None
     grasp_right: Optional[float] = None
-    grasp_left_peak = 0.0
-    grasp_right_peak = 0.0
+    grasp_left_peak: Optional[float] = None
+    grasp_right_peak: Optional[float] = None
     grasp_step: Optional[int] = None
     grasped = False
     last_st = env._status()
@@ -222,8 +222,9 @@ def run_episode(env: Z1PickPlaceEnv, policy: BasePolicy, stage: int, seed: int,
         max_lift_mm = max(max_lift_mm, 1000.0 * float(st["lift"]))
         peak_force_n = max(peak_force_n, float(st["force_total"]))
         if bool(st["both_pads_contact"]):
-            grasp_left_peak = max(grasp_left_peak, float(st["pad_force"][0]))
-            grasp_right_peak = max(grasp_right_peak, float(st["pad_force"][1]))
+            fl, fr = float(st["pad_force"][0]), float(st["pad_force"][1])
+            grasp_left_peak = fl if grasp_left_peak is None else max(grasp_left_peak, fl)
+            grasp_right_peak = fr if grasp_right_peak is None else max(grasp_right_peak, fr)
             if not grasped:
                 grasped = True
                 grasp_left = float(st["pad_force"][0])
@@ -269,8 +270,8 @@ def run_episode(env: Z1PickPlaceEnv, policy: BasePolicy, stage: int, seed: int,
         "peak_contact_force_n": float(peak_force_n),
         "pad_force_left_grasp_n": grasp_left,
         "pad_force_right_grasp_n": grasp_right,
-        "pad_force_left_grasp_peak_n": float(grasp_left_peak),
-        "pad_force_right_grasp_peak_n": float(grasp_right_peak),
+        "pad_force_left_grasp_peak_n": grasp_left_peak,
+        "pad_force_right_grasp_peak_n": grasp_right_peak,
         "grasp_step": grasp_step,
         "knocked_over": bool(knocked_over),
         "object_tilt_deg": float(tilt),
@@ -864,6 +865,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         # Prefer a seed that actually succeeded under the nominal formal protocol.
         probe_seed = args.video_seed
         if probe_seed is None:
+            # The before/after DR test may have left a random mass on the model; the demo is
+            # nominal, so restore the measured object mass/inertia before searching a seed.
+            set_object_mass_scale(env, 1.0, base_inertia)
             probe_seed = args.seed_base + 3000 + 4000 + 0
             chosen = None
             for i in range(max(20, int(args.episodes))):

@@ -1,0 +1,131 @@
+{
+  "checkpoints": {
+    "seed0": {
+      "path": "results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+      "size": 1898419,
+      "sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+      "zip_members": [
+        "data",
+        "pytorch_variables.pth",
+        "policy.pth",
+        "policy.optimizer.pth",
+        "_stable_baselines3_version",
+        "system_info.txt"
+      ],
+      "num_timesteps": 121856,
+      "policy_kwargs": {
+        "net_arch": [
+          256,
+          256
+        ]
+      }
+    },
+    "seed1": {
+      "path": "results/z1_runs/ppo_curriculum_seed1/model_ppo_curriculum_seed1_stage3_best.zip",
+      "size": 1898421,
+      "sha256": "dbae1097d5c3df81cdc9e3d06c5ddeae021fdd453146a82176676028cd2f1c8a",
+      "zip_members": [
+        "data",
+        "pytorch_variables.pth",
+        "policy.pth",
+        "policy.optimizer.pth",
+        "_stable_baselines3_version",
+        "system_info.txt"
+      ],
+      "num_timesteps": 102400,
+      "policy_kwargs": {
+        "net_arch": [
+          256,
+          256
+        ]
+      }
+    },
+    "seed2": {
+      "path": "results/z1_runs/ppo_curriculum_seed2/model_ppo_curriculum_seed2_stage3_best.zip",
+      "size": 1898415,
+      "sha256": "37613a2fe716682ae691c87c9716b753718562c825dbc604a226d976209a8b61",
+      "zip_members": [
+        "data",
+        "pytorch_variables.pth",
+        "policy.pth",
+        "policy.optimizer.pth",
+        "_stable_baselines3_version",
+        "system_info.txt"
+      ],
+      "num_timesteps": 92160,
+      "policy_kwargs": {
+        "net_arch": [
+          256,
+          256
+        ]
+      }
+    }
+  },
+  "sb3_zip": {
+    "seed0": {
+      "has_policy_weights": true,
+      "has_adam_optimizer": true,
+      "has_vecnormalize_stats": false,
+      "note": "No VecNormalize wrapper is used; raw 42-D observations. SB3 .zip stores policy + optimizer, not the RNG state or running observation stats."
+    },
+    "seed2": {
+      "has_policy_weights": true,
+      "has_adam_optimizer": true,
+      "has_vecnormalize_stats": false,
+      "note": "No VecNormalize wrapper is used; raw 42-D observations. SB3 .zip stores policy + optimizer, not the RNG state or running observation stats."
+    }
+  },
+  "stage3_eval": {
+    "seed0": "8/8 DR-on (seeds 833000..833007)",
+    "seed2": "8/8 DR-on (seeds 833200..833207)",
+    "seed1": "BROKEN original 0/8 (known); retry from stage2 with original stage-3 config: 1/8 DR-on, 50176 new steps"
+  },
+  "geometry": {
+    "scene": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/assets/scenes/z1_grasp_demo.xml",
+    "object": {
+      "radius_m": 0.011,
+      "half_height_m": 0.13,
+      "diameter_m": 0.022,
+      "mass_kg": 0.15,
+      "rest_z_m": 0.1855,
+      "nominal_xy": [
+        0.47,
+        -0.175
+      ]
+    },
+    "pedestal_top_z_m": 0.055,
+    "gripper": {
+      "jaw_opening0_m": 0.0762888113170482,
+      "pad_x_range_m": [
+        -0.018500329495107104,
+        0.06356396449808144
+      ],
+      "pad_centre_x_m": 0.022531817501487167,
+      "pad_half_z_m": 0.030500047609574366,
+      "left_inner_y_m": 0.038144833799632766,
+      "right_inner_y_m": -0.03814397751741544
+    },
+    "goal": {
+      "xy": [
+        0.39999999999999997,
+        -0.285
+      ],
+      "top_z_m": 0.055,
+      "rest_z_m": 0.185,
+      "hold_z_m": "per seed: 0.547 (seed0), 0.328 (seed2)",
+      "stage4a_clearance_m": "per seed: 0.4922 (seed0), 0.2734 (seed2) - see carry_height_audit.json",
+      "stage4a_z_tol_m": 0.01,
+      "pad": true
+    },
+    "control": {
+      "dt_s": 0.04,
+      "substeps": 20
+    },
+    "invariants": {
+      "neq": 0,
+      "nmocap": 0
+    },
+    "max_episode_steps": 600
+  },
+  "stage1_retry": {}
+}

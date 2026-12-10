@@ -1,0 +1,30 @@
+--- a/scripts/z1_reward.py  (R1, before)
++++ b/scripts/z1_reward.py  (r2-stage4, after)
+@@
+ R1 = R1Params()
+-REWARD_VERSIONS = {"r1": R1}
++@dataclass(frozen=True)
++class R2Params(R1Params):
++    w_z: float = 1.0
++    z_scale_m: float = 0.100
++    release_bonus: float = 20.0
++
++R2 = R2Params()
++REWARD_VERSIONS = {"r1": R1, "r1a": R1A, "r2-stage4": R2}
+@@
+-    place = w_place * gate if (stage >= 4 and goal_ok) else 0
++    place = w_place * gate if (stage >= 4 and goal_ok) else 0   # unchanged R1 term
++
++    # r2-stage4 addition 1: absolute vertical shaping, gated
++    z_term = 0.0
++    if stage in (4, 5) and z_shape_gate and carry_gate(f, p) > 0:
++        z_term = -w_z * min(abs(obj_z - z_goal_m) / z_scale_m, 1.0)
++
++    # r2-stage4 addition 2: one-shot settled-release payment, gated by the env
++    release = 0.0
++    if stage == 4 and release_ok and pay_release_bonus:
++        release = release_bonus
++
++    terms["vertical_shaping"] = z_term
++    terms["release_bonus"] = release
++    total = base_total + z_term + release

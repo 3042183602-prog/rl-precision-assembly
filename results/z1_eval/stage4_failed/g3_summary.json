@@ -1,0 +1,23 @@
+{
+  "protocol": "8 deterministic episodes per seed, DR on, stage 5 (4a), seeds 910000+100*seed+k",
+  "seed0": {
+    "successes": 0,
+    "episodes": 8,
+    "xy_error_mm_mean": 107.49,
+    "z_error_mm_mean": 50.05,
+    "tilt_deg_mean": 26.28,
+    "release_rate": 0.0,
+    "hold_steps_mean": 0.0
+  },
+  "seed2": {
+    "successes": 0,
+    "episodes": 8,
+    "xy_error_mm_mean": 117.71,
+    "z_error_mm_mean": 47.94,
+    "tilt_deg_mean": 20.17,
+    "release_rate": 0.0,
+    "hold_steps_mean": 0.0
+  },
+  "seed1": "NOT RUN: original stage3 checkpoint broken; retry reached 1/8 and was not accepted as a valid warm start",
+  "gate": "G3 FAIL (required >=6/8 per seed)"
+}

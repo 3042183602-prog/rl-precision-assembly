@@ -1,0 +1,36 @@
+{
+  "seed": 1,
+  "init_from": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed1/model_ppo_curriculum_seed1_stage2_best.zip",
+  "init_num_timesteps": 61440,
+  "new_env_steps": 50176,
+  "wall_seconds": 88.23,
+  "config": "original stage-3 config (lr 3e-4, n_steps 1024, batch 256, n_epochs 10, ent_coef 0.005)",
+  "eval": {
+    "stage": 3,
+    "episodes": 8,
+    "seeds": [
+      833100,
+      833101,
+      833102,
+      833103,
+      833104,
+      833105,
+      833106,
+      833107
+    ],
+    "deterministic": true,
+    "domain_randomisation": true,
+    "successes": 1,
+    "success_rate": 0.125,
+    "return_mean": 34.717682053874285,
+    "return_std": 12.41688143613011,
+    "steps_mean": 125.0,
+    "lift_mm_mean": -35.60767886565094,
+    "goal_dist_mm_mean": 163.87075291132655,
+    "failures": {
+      "object_knocked_off_pedestal": 6,
+      "success": 1,
+      "excessive_contact_force": 1
+    }
+  }
+}
