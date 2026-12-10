@@ -1,19 +1,29 @@
-"""Z1 grasp demo scene: table + H1 robot + one graspable cylinder. NO weld, NO equality.
+"""Z1 grasp demo scene: pedestal + H1 robot + one graspable cylinder. NO weld, NO equality.
 
-Why a new scene instead of m2_2_assembly.xml:
+Why this scene instead of m2_2_assembly.xml:
   * that scene exists for peg-in-hole and carries a free peg on a stand plus the hole block,
     and its M2.2 "grasp" is a runtime weld equality (that is the 隔空取物 the demo showed);
   * this scene contains exactly what a grasp demo needs, and nothing that can fake a grasp:
-    one cylinder with a free joint, standing on the table, gravity on, no equality constraints,
-    no mocap, no external force.
+    one cylinder with a free joint, standing on the pedestal, gravity on, no equality
+    constraints, no mocap, no external force.
 
-Measured geometry this scene relies on (from scripts/z1_inspect_gripper*.py):
-  * table top surface at z = 0.400 m
-  * right gripper pads: 100..204 mm below the wrist along the tool axis, opening along the
-    tool y axis; inner pad faces at +/-13.9 mm at finger qpos (0, 0), closing by q < 0 (left)
-    and q > 0 (right) at 1 mm per 0.001 rad
-  * the gripper opens along world y, so the pedestal is WIDE in x (stable support) and only
-    20 mm wide in y (the pads pass either side of it)
+Geometry is chosen from measured numbers (scripts/z23_side_audit.py, z1_inspect_gripper*.py):
+  * right gripper pads, measured from MESH VERTICES in the TCP frame for R_SIDE = identity:
+      tool x (approach): -18.5 .. +63.6 mm  -> pad centre TCP + 22.6 mm
+      tool y (jaw)     : inner faces +/-38.1 mm -> opening 76.3 mm
+      tool z (vertical): +/-30.5 mm          -> pads are 61 mm tall
+  * the pads therefore cover [grasp_z - 30.5 mm, grasp_z + 30.5 mm]; an object being lifted
+    must still have material above the pad top after the lift, otherwise the pads ride off
+    its top (that was the M2.3 failure: a grip 30 mm above centre on a 150 mm object left
+    only 9.5 mm above the pad top).  The design rule enforced here is
+        object_top >= grasp_z + 30.5 mm + lift_mm
+    with lift_mm = 50, i.e. the object must extend >= 80.5 mm above the grasp level.
+  * object: r = 11 mm, height 200 mm, mass 0.150 kg, standing on a pedestal whose top is at
+    55 mm.  Grasping at the object CENTRE (z = 155 mm) leaves 100 mm of object above the
+    grasp level (rule needs 80.5 mm) and 69.5 mm above the pad TOP, and the pad bottom stays
+    69.5 mm clear of the pedestal.
+  * the gripper opens along world y, so the pedestal is square (60 x 60 mm) and its top is far
+    below the pads at the grasp pose.
 """
 from __future__ import annotations
 
@@ -25,6 +35,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SCENE_OUT = ROOT / "assets" / "scenes" / "z1_grasp_demo.xml"
 CFG = ROOT / "config" / "m2_2_assembly.yaml"
+
+# --------------------------------------------------------------------------- design constants
+PEDESTAL_TOP_Z = 0.055      # pedestal (table) top surface
+CYL_HALF_HEIGHT = 0.100     # object: 200 mm tall
+CYL_RADIUS = 0.011          # 22 mm diameter
+CYL_MASS = 0.150
+CYL_XY = (0.470, -0.175)
 
 
 def f(v: float) -> str:
@@ -50,18 +67,12 @@ def look_axes(pos, target):
     return x, y
 
 
-def build_scene(cylinder_xy=(0.470, -0.175), radius=0.011, half_height=0.070,
-                mass=0.150, table_top_z=0.047, name="z1_grasp_demo") -> Path:
-    # pedestal top 0.047 m and a 0.150 m object put the object top at 0.197 m, i.e. about 20 mm
-    # below the pads at the arm neutral pose, so the parked arm cannot touch it.
-    """Cylinder on a narrow pedestal wall; gripper opens along y."""
-    """Build the grasp scene.
+def build_scene(cylinder_xy=CYL_XY, radius=CYL_RADIUS, half_height=CYL_HALF_HEIGHT,
+                mass=CYL_MASS, table_top_z=PEDESTAL_TOP_Z, name="z1_grasp_demo") -> Path:
+    """Stand a free-jointed cylinder on a small pedestal beside the right arm.
 
-    No large table: measured contacts showed the vendor arms hang to z ~ 0.30 m in the neutral
-    pose, which is INSIDE any table whose top is above 0.30 m - the left arm was permanently
-    jamming the M2.2 table (33 contact ticks) and that alone destabilised the right arm. The
-    object therefore stands on a small 80 x 80 x 40 mm pedestal at the right arm's natural
-    side, with nothing else near the arms.
+    table_top_z is the pedestal top surface height.  No equality constraint and no mocap are
+    ever written: the only thing holding the object is pad friction.
     """
     cfg = yaml.safe_load(CFG.read_text(encoding="utf-8"))
     robot_path = (ROOT / cfg["paths"]["robot_model"]).resolve()
@@ -81,9 +92,8 @@ def build_scene(cylinder_xy=(0.470, -0.175), radius=0.011, half_height=0.070,
 
     cz = table_top_z + half_height + 0.0005   # rest 0.5 mm above the pedestal, no initial overlap
     ped = (cylinder_xy[0], cylinder_xy[1], table_top_z / 2.0)
-    # a WIDE pedestal (60 x 60 mm) keeps the tall object stable; the pads stop above its top
-    # (pad bottom 0.145 m vs pedestal top 0.130 m at the grasp pose), so its width never
-    # interferes with the jaw, which was the reason for the earlier narrow wall
+    # 60 x 60 mm pedestal: wide enough to hold a 200 mm tall rod, and its top (55 mm) is
+    # 69.5 mm below the lowest pad vertex at the grasp pose, so it never touches the jaws
     ped_size = (0.030, 0.030, table_top_z / 2.0)
     xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <!-- GENERATED by scripts/z1_grasp_scene.py. Grasp demo scene: no equality, no mocap, no weld. -->
@@ -122,8 +132,8 @@ def build_scene(cylinder_xy=(0.470, -0.175), radius=0.011, half_height=0.070,
             friction="1.0 0.005 0.0001" solref="0.004 1.0"/>
     </body>
     <camera name="{cam["name"]}" pos="{v3(cam["pos_m"])}" xyaxes="{v3(ax)} {v3(ay)}" fovy="{f(cam["fovy_deg"])}"/>
-    <camera name="grasp_closeup" pos="{v3([cylinder_xy[0] + 0.34, cylinder_xy[1] - 0.30, table_top_z + 0.34])}"
-            xyaxes="{v3(look_axes([cylinder_xy[0] + 0.34, cylinder_xy[1] - 0.30, table_top_z + 0.34], [cylinder_xy[0], cylinder_xy[1], table_top_z + 0.09])[0])} {v3(look_axes([cylinder_xy[0] + 0.34, cylinder_xy[1] - 0.30, table_top_z + 0.34], [cylinder_xy[0], cylinder_xy[1], table_top_z + 0.09])[1])}" fovy="42"/>
+    <camera name="grasp_closeup" pos="{v3([cylinder_xy[0] + 0.36, cylinder_xy[1] - 0.32, table_top_z + 0.42])}"
+            xyaxes="{v3(look_axes([cylinder_xy[0] + 0.36, cylinder_xy[1] - 0.32, table_top_z + 0.42], [cylinder_xy[0], cylinder_xy[1], table_top_z + 0.15])[0])} {v3(look_axes([cylinder_xy[0] + 0.36, cylinder_xy[1] - 0.32, table_top_z + 0.42], [cylinder_xy[0], cylinder_xy[1], table_top_z + 0.15])[1])}" fovy="45"/>
   </worldbody>
 </mujoco>
 '''

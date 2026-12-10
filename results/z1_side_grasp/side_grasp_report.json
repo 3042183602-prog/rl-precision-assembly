@@ -5,368 +5,404 @@
   },
   "geometry": {
     "cyl_radius_mm": 11.0,
-    "cyl_height_mm": 140.0,
+    "cyl_height_mm": 260.0,
     "cyl_mass_kg": 0.15,
-    "pedestal_top_z": 0.047,
+    "pedestal_top_z": 0.055,
     "jaw_opening_at_open_mm": 76.2,
-    "pad_centre_offset_x_mm": 18.5
+    "pad_half_height_mm": 30.5
   },
   "waypoints": {
     "pregrasp": {
       "target": [
-        0.3315,
-        -0.175,
-        0.147
+        0.32746,
+        -0.17502,
+        0.23
       ],
       "reached": [
-        0.33814,
-        -0.18172,
-        0.14836
+        0.32738,
+        -0.17501,
+        0.2304
       ],
-      "error_mm": 9.542,
-      "rot_error_rad": 0.01486,
-      "iters": 80,
-      "min_joint_margin_rad": 0.2249
+      "error_mm": 0.413,
+      "rot_error_rad": 0.02864,
+      "iters": 15,
+      "min_joint_margin_rad": 0.5165,
+      "final_tcp_err_mm": 0.4133504055505511
     },
     "approach_1": {
       "target": [
-        0.36648,
-        -0.18004,
-        0.14802
+        0.3574,
+        -0.17501,
+        0.2303
       ],
       "reached": [
-        0.37166,
-        -0.17453,
-        0.15001
+        0.35699,
+        -0.17502,
+        0.2301
       ],
-      "error_mm": 7.822,
-      "rot_error_rad": 0.01831,
-      "iters": 40,
-      "min_joint_margin_rad": 0.2931
+      "error_mm": 0.456,
+      "rot_error_rad": 0.03232,
+      "iters": 6,
+      "min_joint_margin_rad": 0.5154,
+      "final_tcp_err_mm": 0.4564733808953462
     },
     "approach_2": {
       "target": [
-        0.39482,
-        -0.17836,
-        0.14768
+        0.38742,
+        -0.17501,
+        0.2302
       ],
       "reached": [
-        0.39444,
-        -0.17809,
-        0.1469
+        0.38724,
+        -0.17502,
+        0.23009
       ],
-      "error_mm": 0.903,
-      "rot_error_rad": 0.03066,
-      "iters": 26,
-      "min_joint_margin_rad": 0.3035
+      "error_mm": 0.212,
+      "rot_error_rad": 0.03604,
+      "iters": 7,
+      "min_joint_margin_rad": 0.5147,
+      "final_tcp_err_mm": 0.21153039573747662
     },
     "approach_3": {
       "target": [
-        0.42316,
-        -0.17668,
-        0.14734
+        0.41744,
+        -0.17501,
+        0.2301
       ],
       "reached": [
-        0.42918,
-        -0.17111,
-        0.15399
+        0.41721,
+        -0.17503,
+        0.22994
       ],
-      "error_mm": 10.559,
-      "rot_error_rad": 0.02795,
-      "iters": 40,
-      "min_joint_margin_rad": 0.2927
+      "error_mm": 0.276,
+      "rot_error_rad": 0.0397,
+      "iters": 7,
+      "min_joint_margin_rad": 0.5139,
+      "final_tcp_err_mm": 0.2762242083290727
     },
     "approach_4": {
       "target": [
-        0.4515,
-        -0.175,
-        0.147
+        0.44746,
+        -0.17502,
+        0.23
       ],
       "reached": [
-        0.45071,
-        -0.17513,
-        0.14757
+        0.44714,
+        -0.17496,
+        0.22983
       ],
-      "error_mm": 0.981,
-      "rot_error_rad": 0.03093,
-      "iters": 12,
-      "min_joint_margin_rad": 0.2431
+      "error_mm": 0.367,
+      "rot_error_rad": 0.04331,
+      "iters": 7,
+      "min_joint_margin_rad": 0.513,
+      "final_tcp_err_mm": 0.367008687731342
     },
-    "align": {
+    "align_1": {
       "target": [
-        0.4515,
-        -0.175,
-        0.147
+        0.44938,
+        -0.17512,
+        0.23
       ],
       "reached": [
-        0.45071,
-        -0.17513,
-        0.14757
+        0.44917,
+        -0.17538,
+        0.22984
       ],
-      "error_mm": 0.981,
-      "rot_error_rad": 0.03093,
-      "iters": 1,
-      "min_joint_margin_rad": null
+      "error_mm": 0.364,
+      "rot_error_rad": 0.04354,
+      "iters": 6,
+      "min_joint_margin_rad": 0.5124,
+      "final_tcp_err_mm": 0.36439975605578107
+    },
+    "align_2": {
+      "target": [
+        0.4494,
+        -0.17511,
+        0.23
+      ],
+      "reached": [
+        0.44919,
+        -0.17538,
+        0.22985
+      ],
+      "error_mm": 0.373,
+      "rot_error_rad": 0.04355,
+      "iters": 6,
+      "min_joint_margin_rad": 0.5129,
+      "final_tcp_err_mm": 0.3730548026471001
     },
     "grasp": {
       "target": [
-        0.4515,
-        -0.175,
-        0.147
+        0.4494,
+        -0.17511,
+        0.23
       ],
       "reached": [
-        0.45071,
-        -0.17513,
-        0.14757
+        0.44919,
+        -0.17538,
+        0.22985
       ],
-      "error_mm": 0.981,
-      "rot_error_rad": 0.03093,
-      "iters": 1,
-      "min_joint_margin_rad": null
+      "error_mm": 0.373,
+      "rot_error_rad": 0.04355,
+      "iters": 6,
+      "min_joint_margin_rad": 0.5129,
+      "final_tcp_err_mm": 0.3730548026471001
     },
-    "lift_1": {
-      "target": [
-        0.44737,
-        -0.1761,
-        0.15395
+    "lift": {
+      "tcp_before": [
+        0.44922,
+        -0.17532,
+        0.22985
       ],
-      "reached": [
-        0.44944,
-        -0.17647,
-        0.15485
+      "tcp_target": [
+        0.44922,
+        -0.17532,
+        0.27985
       ],
-      "error_mm": 2.287,
-      "rot_error_rad": 0.0485,
-      "iters": 8,
-      "min_joint_margin_rad": 0.267
-    },
-    "lift_2": {
-      "target": [
-        0.44737,
-        -0.1761,
-        0.16395
+      "tcp_after": [
+        0.44943,
+        -0.17533,
+        0.27946
       ],
-      "reached": [
-        0.44683,
-        -0.17639,
-        0.1636
+      "iterations": [
+        {
+          "attempt": 1,
+          "dz_mm": 50.0,
+          "cmd_pt_z": 0.27985,
+          "measured_tcp_z": 0.26493,
+          "ik_error_mm": 0.015,
+          "joint_margin": 0.5184,
+          "ramp_s": 1.0
+        },
+        {
+          "attempt": 2,
+          "dz_mm": 14.92,
+          "cmd_pt_z": 0.29476,
+          "measured_tcp_z": 0.27938,
+          "ik_error_mm": 0.052,
+          "joint_margin": 0.5201,
+          "ramp_s": 0.3
+        }
       ],
-      "error_mm": 0.706,
-      "rot_error_rad": 0.0474,
-      "iters": 37,
-      "min_joint_margin_rad": 0.3695
-    },
-    "lift_3": {
-      "target": [
-        0.44737,
-        -0.1761,
-        0.17395
-      ],
-      "reached": [
-        0.44883,
-        -0.17696,
-        0.17395
-      ],
-      "error_mm": 1.696,
-      "rot_error_rad": 0.03853,
-      "iters": 40,
-      "min_joint_margin_rad": 0.4338
-    },
-    "lift_4": {
-      "target": [
-        0.44737,
-        -0.1761,
-        0.18395
-      ],
-      "reached": [
-        0.44501,
-        -0.19202,
-        0.18146
-      ],
-      "error_mm": 16.289,
-      "rot_error_rad": 0.05024,
-      "iters": 70,
-      "min_joint_margin_rad": 0.5001
-    },
-    "lift_5": {
-      "target": [
-        0.44737,
-        -0.1761,
-        0.19395
-      ],
-      "reached": [
-        0.44942,
-        -0.17638,
-        0.19429
-      ],
-      "error_mm": 2.1,
-      "rot_error_rad": 0.03903,
-      "iters": 30,
-      "min_joint_margin_rad": 0.5079
+      "mode": "joint-space ramps (no Cartesian feedback loop while the object hangs), fingers held at the close command"
     }
   },
   "phases": [
     {
-      "phase": "pregrasp",
-      "pad_centre": [
-        0.34132,
-        -0.18092,
-        0.14325
+      "phase": "reset+settle",
+      "tcp": [
+        0.3463,
+        -0.1745,
+        0.3621
       ],
-      "pad_to_object_surface_mm": {
-        "left": 74.27,
-        "right": 82.44
-      },
-      "object_radius_mm": 11.0,
-      "finger_force": {
-        "left": 0.0,
-        "right": 0.0
-      }
+      "pad_z_extent": [
+        -0.0305,
+        0.0305
+      ],
+      "object_top_z": 0.315,
+      "robot_object_contact_n": 0.0,
+      "object_at_rest_z": 0.185,
+      "object_tilt_deg": 0.0
     },
     {
       "phase": "grasp_pose",
       "tcp": [
-        0.45071,
-        -0.17513,
-        0.14757
+        0.44919,
+        -0.17538,
+        0.22985
       ],
       "object_centre": [
         0.47,
-        -0.175,
-        0.117
+        -0.17501,
+        0.185
       ],
-      "tcp_to_object_mm": [
-        -19.28,
-        -0.13,
-        30.58
+      "object_centre_in_tcp_mm": [
+        22.74,
+        0.26,
+        -43.9
       ],
-      "pad_to_object_surface_mm": {
-        "left": 38.93,
-        "right": 39.31
-      },
+      "pad_gap_left_mm": 37.87,
+      "pad_gap_right_mm": 38.41,
+      "pad_z_extent": [
+        -0.0305,
+        0.0305
+      ],
+      "pad_centre_x_mm": 22.53,
       "contact_before_close": {
         "left": 0.0,
         "right": 0.0
-      }
+      },
+      "other_robot_contact_n": 0.0
     },
     {
       "phase": "close",
       "final": {
-        "q_left_cmd": -0.03526,
-        "q_right_cmd": 0.03515,
-        "q_left_meas": -0.02762,
-        "q_right_meas": 0.02861,
-        "force_left_n": 1.936,
-        "force_right_n": 1.599,
-        "steps": 88
+        "q_left_cmd": -0.0395,
+        "q_right_cmd": 0.0395,
+        "q_left_meas": -0.02824,
+        "q_right_meas": 0.02826,
+        "force_left_n": 2.806,
+        "force_right_n": 2.836,
+        "steps": 99
       },
       "force_history_tail": [
         {
-          "q_left_cmd": -0.03246,
-          "q_right_cmd": 0.03235,
-          "force_left_n": 1.226,
-          "force_right_n": 0.968
+          "q_left_cmd": -0.03761,
+          "q_right_cmd": 0.0376,
+          "force_left_n": 2.367,
+          "force_right_n": 2.337
         },
         {
-          "q_left_cmd": -0.03286,
-          "q_right_cmd": 0.03275,
-          "force_left_n": 1.325,
-          "force_right_n": 1.062
+          "q_left_cmd": -0.03801,
+          "q_right_cmd": 0.038,
+          "force_left_n": 2.466,
+          "force_right_n": 2.434
         },
         {
-          "q_left_cmd": -0.03326,
-          "q_right_cmd": 0.03315,
-          "force_left_n": 1.444,
-          "force_right_n": 1.121
+          "q_left_cmd": -0.03841,
+          "q_right_cmd": 0.0384,
+          "force_left_n": 2.54,
+          "force_right_n": 2.564
         },
         {
-          "q_left_cmd": -0.03366,
-          "q_right_cmd": 0.03355,
-          "force_left_n": 1.548,
-          "force_right_n": 1.212
+          "q_left_cmd": -0.03881,
+          "q_right_cmd": 0.0388,
+          "force_left_n": 2.661,
+          "force_right_n": 2.63
         },
         {
-          "q_left_cmd": -0.03406,
-          "q_right_cmd": 0.03395,
-          "force_left_n": 1.65,
-          "force_right_n": 1.305
+          "q_left_cmd": -0.03921,
+          "q_right_cmd": 0.0392,
+          "force_left_n": 2.731,
+          "force_right_n": 2.762
         },
         {
-          "q_left_cmd": -0.03446,
-          "q_right_cmd": 0.03435,
-          "force_left_n": 1.748,
-          "force_right_n": 1.4
-        },
-        {
-          "q_left_cmd": -0.03486,
-          "q_right_cmd": 0.03475,
-          "force_left_n": 1.849,
-          "force_right_n": 1.495
-        },
-        {
-          "q_left_cmd": -0.03526,
-          "q_right_cmd": 0.03515,
-          "force_left_n": 1.92,
-          "force_right_n": 1.639
+          "q_left_cmd": -0.0395,
+          "q_right_cmd": 0.0395,
+          "force_left_n": 2.806,
+          "force_right_n": 2.837
         }
-      ]
+      ],
+      "object_shift_mm": [
+        0.01,
+        -0.22,
+        0.02
+      ],
+      "object_shift_note": "object (x,y,z) change caused by the closing fingers alone - a real two-sided squeeze must leave it within a millimetre or two"
     },
     {
       "phase": "lift_hold",
-      "z_before": 0.11705,
-      "z_after": 0.11777,
-      "lift_mm": 0.71,
+      "z_before": 0.18501,
+      "z_after": 0.23676,
+      "lift_mm": 51.75,
+      "tcp_lift_mm": 49.8,
+      "object_follow_ratio": 1.039,
       "hold_seconds": 3.0,
-      "hold_max_drift_mm": 0.244,
-      "hold_min_pad_force_n": 1.679
+      "hold_max_drift_mm": 0.313,
+      "hold_min_pad_force_n": 2.889,
+      "pad_z_extent_at_hold": [
+        -0.0305,
+        0.0305
+      ],
+      "object_top_z_at_hold": 0.3669
     },
     {
       "phase": "release",
-      "z_at_release": 0.11783,
-      "z_final": 0.11709,
-      "fell_mm": 0.74,
-      "landed_mm_from_rest": 0.093,
-      "final_vel": 0.1178
+      "z_at_release": 0.23695,
+      "z_final": 0.185,
+      "fell_mm": 51.95,
+      "landed_mm_from_rest": 0.004,
+      "final_tilt_deg": 0.0,
+      "final_vel": 0.00235
     }
   ],
+  "reset_pose": {
+    "mode": "raised pre-grasp pose (arm joint vector = StateIK solution, velocities zeroed, mj_forward, settle). NOT the model neutral pose - the reset pose is a free episode design choice.",
+    "tcp_target": [
+      0.345,
+      -0.175,
+      0.3755
+    ],
+    "ik_error_mm": 0.236,
+    "joint_margin": 0.5308,
+    "object_top_z": 0.3155,
+    "pad_bottom_clearance_mm": 29.5
+  },
   "object_at_rest": {
     "pos": [
       0.47,
-      -0.175,
-      0.117
+      -0.17501,
+      0.185
     ],
-    "z": 0.117,
-    "expected_z": 0.117,
+    "z": 0.185,
+    "expected_z": 0.185,
     "error_mm": 0.004,
+    "tilt_deg": 0.0,
     "on_pedestal": true
   },
   "targets": {
     "pregrasp": [
-      0.3315,
+      0.3275,
       -0.175,
-      0.147
+      0.23
     ],
     "grasp": [
-      0.4515,
+      0.4475,
       -0.175,
-      0.147
+      0.23
     ],
-    "grasp_choice": "object centre + 30 mm, TCP x = object x - pad centre offset"
+    "grasp_z": 0.23,
+    "grasp_choice": "45 mm ABOVE the object CoM (grasp_z = object z + 45 mm); pads centred in x/y from the measured pad offsets",
+    "design_rules": {
+      "rule_A_pads_stay_on": {
+        "object_top_above_grasp_mm": 85.0,
+        "needed_mm": 80.5,
+        "ok": true,
+        "note": "worst case: the pads would have to stay on the object even if it slipped the whole 50 mm lift"
+      },
+      "rule_B_above_pad_top_mm": 54.5,
+      "rule_C_pendulum_grip": {
+        "com_below_grasp_mm": 45.0,
+        "ok": true,
+        "note": "gripping ABOVE the CoM makes the object a stable hanging pendulum; a centre grip is a neutral equilibrium and the measured 1.07 deg pad-face taper tips it (measured 7.3 deg tilt + 18.8 mm sink), which is what broke this round's first attempt"
+      }
+    },
+    "pad_bottom_above_pedestal_mm": 144.5
+  },
+  "alignment": {
+    "pad_gap_left_mm": 37.87,
+    "pad_gap_right_mm": 38.41,
+    "asymmetry_mm": 0.54,
+    "object_centre_in_tcp_mm": [
+      22.74,
+      0.26,
+      -43.9
+    ],
+    "pad_z_extent": [
+      -0.0305,
+      0.0305
+    ]
+  },
+  "physics_integrity": {
+    "max_object_integration_residual_mm": 0.0,
+    "note": "every physics sub-step compares the object's free-joint translation against MuJoCo's semi-implicit prediction q0 + dt*qvel_next; that identity is exact for an untouched free joint, so any weld, mocap sync or external qpos write would show up as a non-zero residual"
   },
   "checks": {
-    "object_on_pedestal_at_start": true,
     "ik_reachable_no_saturation": true,
-    "tcp_reached_grasp_<3mm": true,
-    "no_contact_before_close": true,
-    "both_pads_in_contact": true,
-    "object_lifted_>=50mm": false,
+    "ik_pose_error_<3mm": true,
+    "approach_no_contact": true,
+    "alignment_pads_straddle_object": true,
+    "two_sided_contact_>=1N": true,
+    "object_lifted_>=50mm": true,
     "held_3s_drift_<=3mm": true,
-    "release_fell_>=40mm": false,
-    "release_landed_on_pedestal": true,
-    "no_equality": true,
+    "release_fell_back": true,
+    "design_rules_A_and_C": true,
+    "no_equality_weld": true,
     "no_mocap": true,
-    "no_object_qpos_written": true
+    "no_object_qpos_written": true,
+    "object_moved_only_by_physics": true
   },
-  "success": false,
-  "sim_time_s": 29.02
+  "success": true,
+  "sim_time_s": 33.22,
+  "video": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_side_grasp/side_grasp.mp4"
 }
