@@ -43,10 +43,10 @@ from typing import Any, Dict, Mapping, Tuple
 import numpy as np
 
 __all__ = [
-    "R1Params", "R1", "R1AParams", "R1A", "R2Params", "R2",
+    "R1Params", "R1", "R1AParams", "R1A", "R2Params", "R2", "R3SeqParams", "R3",
     "REWARD_VERSIONS", "DEFAULT_REWARD_VERSION",
     "FEATURE_KEYS", "carry_gate", "reward_v1", "reward_v1a", "reward_v2_stage4",
-    "compute_reward",
+    "reward_v3_seq", "compute_reward",
 ]
 
 
@@ -130,6 +130,68 @@ class R2Params(R1Params):
 
 
 @dataclass(frozen=True)
+class R3SeqParams(R2Params):
+    """M2.6c sequential reward: one term set per phase, all potential-based.
+
+    Measured motivation (docs/M2_6B_STAGE4B_RESULT.md): stage 4b paid its release bonus 0/429
+    times and the policy descended 226 mm while 116 mm away from the goal, because a single
+    monotone "distance to the goal pose" potential makes descending better than holding height
+    even when the XY is wrong.  r3 splits the objective along the task order instead:
+
+      phase 1 (align)   r_xy = w_xy * clip(d_xy(t-1) - d_xy(t)) and r_h = -w_h |z - z_safe|,
+                        so descending during alignment is a cost, not progress;
+      phase 2 (lower)   r_z = w_z * clip(d_z(t-1) - d_z(t)) ONLY inside the frozen XY tolerance;
+                        descending outside the tolerance is penalised (r_invalid_descent);
+      phase 3 (release) r_open pays the MEASURED opening increase only while the object is in
+                        real contact with the goal pad, and opening before support is penalised.
+
+    Every term is a difference of measured quantities, so none of them can be farmed by holding
+    still, and an early failure cannot score better than an honest attempt.
+    """
+
+    #: Phase 0 must reproduce the stage-3 transport shaping EXACTLY, and stage 3 used R1's
+    #: 0.05 per pad.  (r2 cut it to 0.01 because in stage 4b the per-pad payment made holding
+    #: beat releasing; r3 pays release through its own phase-3 term instead, so the phase-0
+    #: value can stay at the value the inherited skill was trained with.)
+    w_grasp_per_pad: float = 0.05
+    # ---- phase 1: XY alignment
+    w_xy: float = 30.0
+    xy_delta_clip_m: float = 0.020          # per-step clip of the XY potential difference
+    w_hold_height: float = 4.0              # per metre of |z_obj - z_safe|
+    # ---- phase 2: controlled lowering
+    w_z_lower: float = 30.0
+    z_delta_clip_m: float = 0.020           # per-step clip of the Z potential difference
+    w_invalid_descent: float = 10.0         # per 10 mm of descent while XY is out of tolerance
+    invalid_descent_scale_m: float = 0.010
+    # ---- phase 3: release
+    w_open_progress: float = 3.0            # per 10 mm of measured opening increase
+    open_delta_clip_m: float = 0.010
+    w_early_open: float = 5.0               # per 10 mm of opening before pad support
+    # ---- phase 2: do not push the object through the pad (measured: 950/1039 lowering episodes
+    # ended with the object knocked off the pedestal, 50 mm BELOW the resting height, because
+    # nothing stopped the descent once the object touched the pad)
+    w_lower_floor: float = 6.0
+    lower_floor_scale_m: float = 0.030
+    #: capped dwell payment for holding the object AT the resting height with real pad support;
+    #: it is the local "stop here" signal the descent potential cannot provide on its own.
+    w_rest_dwell: float = 1.5
+    rest_dwell_cap: float = 9.0
+    rest_dwell_z_tol_m: float = 0.020
+    # ---- keepers (curriculum phases only)
+    w_grasp_lost: float = 0.5               # per step the object is no longer held
+    w_tilt_keep: float = 0.5                # per step, clip(tilt / 30 deg, 0, 1)
+    w_smooth: float = 0.02                  # ||a - a_prev||^2
+    # ---- curriculum sub-skill one-shot (env-gated, paid at most once per episode)
+    curriculum_bonus: float = 15.0
+    #: Consecutive fully-settled steps the REWARD asks for before it pays its release window.
+    #: This is a reward parameter, NOT the success criterion (the frozen stage-4 predicate is
+    #: untouched).  Measured: the scripted expert's best run reached 3 consecutive settled steps,
+    #: so the old 15-step window could never be paid by anyone - it was a dead term (the same
+    #: class of defect that made stage-4b pay its bonus 0/429 times).
+    release_settle_steps: int = 3
+
+
+@dataclass(frozen=True)
 class R1AParams(R1Params):
     """Stage 4a helper: a potential-based 3-D approach to the hold pose above the goal pad.
 
@@ -160,8 +222,9 @@ class R1AParams(R1Params):
 
 R1A = R1AParams()
 R2 = R2Params()
+R3 = R3SeqParams()
 REWARD_VERSIONS: Dict[str, R1Params] = {
-    "r1": R1, "r1a": R1A, "r2-stage4": R2,
+    "r1": R1, "r1a": R1A, "r2-stage4": R2, "r3-seq": R3,
 }
 DEFAULT_REWARD_VERSION = "r1"
 
@@ -211,6 +274,21 @@ FEATURE_KEYS = (
     "pay_lift_bonus",       # bool: env-gated one-shot
     "pay_success_bonus",    # bool: env-gated one-shot
     "pay_release_bonus",    # bool: env-gated one-shot
+    # ---- M2.6c sequential reward (r3-seq); the r1/r2 functions ignore these keys
+    "phase",                # int 0..3: measured-state phase from z1_seq.PhaseManager
+    "xy_dist_prev_m",       # scalar: |object xy - goal xy| one step ago
+    "z_dist_m",             # scalar: |object z - goal resting z|
+    "z_dist_prev_m",        # scalar: the same one step ago
+    "z_safe_m",             # scalar: safe carrying height (goal rest + 150 mm)
+    "opening_prev_m",       # scalar: measured jaw opening one step ago
+    "grasp_ok",             # bool: object between the pads with both pads in contact
+    "pad_clear",            # bool: no load-bearing pad force
+    "released",             # bool: measured opening >= diameter + 10 mm
+    "action_prev",          # (7,) previous clipped action
+    "curriculum_kind_id",   # int 0..3: 0 == original full-task reset
+    "pay_curriculum_bonus",  # bool: env-gated one-shot sub-skill payment
+    "curriculum_bonus",     # float: the amount the env has approved for this step
+    "rest_dwell_paid",      # float: cumulative rest-dwell payment so far this episode (capped)
 )
 
 
@@ -411,6 +489,141 @@ def reward_v2_stage4(f: Mapping[str, Any], params: Any = R2) -> Tuple[float, Dic
     return total, terms
 
 
+def reward_v3_seq(f: Mapping[str, Any], params: Any = R3) -> Tuple[float, Dict[str, float]]:
+    """M2.6c sequential reward: the payment follows the MEASURED phase, not the clock.
+
+    Structure
+    ---------
+    phase 0 (transport): the unchanged R1 shaping (approach, alignment, grasp, lift, transport
+        potentials plus the force / penetration / action penalties).  Identical to r1 on the same
+        features, so the inherited carry skill is not re-shaped.
+    phase 1 (align):     r_xy = w_xy * clip(d_xy(t-1) - d_xy(t)) - the XY progress potential -
+        and r_h = -w_h |z_obj - z_safe|.  Descending during alignment is a cost, never progress.
+    phase 2 (lower):     r_z = w_z * clip(d_z(t-1) - d_z(t)) ONLY while XY is inside the frozen
+        tolerance.  Outside it, r_z is exactly zero and r_invalid_descent penalises the descent.
+    phase 3 (release):   r_open pays the MEASURED jaw-opening increase while the object really
+        rests on the goal pad; r_early_open penalises opening without pad support.
+    any phase:           keepers (grasp must be kept, the object must stay upright in phases 1-2),
+        effort/smoothness/force/penetration penalties, and the environment-gated one-shot
+        payments: the frozen success terminal and the release window for the full task, the
+        sub-skill payment for a curriculum episode.
+
+    Every term is a difference of measured quantities, so none of them pays for holding still and
+    none can be farmed by failing early.
+    """
+    p = params
+    phase = int(f["phase"])
+    kind = int(f["curriculum_kind_id"])
+    held = bool(f["grasp_ok"])
+    goal_dist = float(f["goal_dist_m"])
+    obj_z = float(f["obj_z"])
+    z_dist = float(f["z_dist_m"])
+    z_dist_prev = float(f["z_dist_prev_m"])
+    z_safe = float(f["z_safe_m"])
+    xy_prev = float(f["xy_dist_prev_m"])
+    opening = float(f["opening_m"])
+    opening_prev = float(f["opening_prev_m"])
+    a = np.clip(np.asarray(f["action"], dtype=float).reshape(-1), -1.0, 1.0)
+    a_prev = np.clip(np.asarray(f["action_prev"], dtype=float).reshape(-1), -1.0, 1.0)
+    tol_xy = float(_dc(p, "release_pose_xy_m", 0.030))
+
+    terms: Dict[str, float] = {k: 0.0 for k in (
+        "r_xy_progress", "r_height_hold", "r_z_lower", "r_invalid_descent",
+        "r_open_progress", "r_early_open", "r_grasp_keep", "r_tilt_keep", "r_smooth",
+        "r_lower_floor", "r_rest_dwell", "curriculum_bonus", "release_bonus", "success_bonus")}
+
+    # ---- phase 0 keeps the frozen R1 transport shaping, term for term and name for name
+    if phase == 0:
+        base_total, base_terms = reward_v1(f, p)
+        terms.update({k: float(v) for k, v in base_terms.items() if k != "total"})
+        total = float(base_total)
+    else:
+        terms.update({k: 0.0 for k in (
+            "force", "penetration", "action", "grasp_keep_note", "tilt_keep_note")})
+        total = 0.0
+
+    # ---- always-on effort / safety terms (same shapes as r1, applied in every phase)
+    force_over = max(0.0, float(f["force_total_n"]) - float(_dc(p, "force_soft_n", 5.0)))
+    r_force = -float(_dc(p, "w_contact_force", 0.02)) * min(
+        force_over, float(_dc(p, "force_penalty_cap_n", 25.0)))
+    r_pen = (-float(_dc(p, "penetration_penalty", 2.0))
+             if float(f["penetration_m"]) > float(_dc(p, "penetration_eps_m", 0.004)) else 0.0)
+    r_effort = -float(_dc(p, "w_action", 0.05)) * float(np.mean(a * a))
+    r_smooth = -float(_dc(p, "w_smooth", 0.02)) * float(np.sum((a - a_prev) ** 2))
+    if phase == 0:
+        # r1 already charged force / penetration / action under its own names; only the extra
+        # action-smoothness term is added, so phase 0 is exactly r1 plus r_smooth
+        terms["r_smooth"] = r_smooth
+        total += r_smooth
+    else:
+        terms["force"] = r_force
+        terms["penetration"] = r_pen
+        terms["action"] = r_effort
+        terms["r_smooth"] = r_smooth
+        total += r_force + r_pen + r_effort + r_smooth
+
+    # ---- keepers (phases 1-2): the object must stay held and upright
+    if phase in (1, 2):
+        if not held:
+            terms["r_grasp_keep"] = -float(_dc(p, "w_grasp_lost", 0.5))
+        else:
+            terms["r_tilt_keep"] = -float(_dc(p, "w_tilt_keep", 0.5)) * float(
+                np.clip(float(f["tilt_deg"]) / float(_dc(p, "tilt_scale_deg", 30.0)), 0.0, 1.0))
+        total += terms["r_grasp_keep"] + terms["r_tilt_keep"]
+
+    # ---- phase terms
+    if phase == 1:
+        clip_xy = float(_dc(p, "xy_delta_clip_m", 0.020))
+        step_gain = float(np.clip(xy_prev - goal_dist, -clip_xy, clip_xy))
+        terms["r_xy_progress"] = float(_dc(p, "w_xy", 30.0)) * step_gain
+        terms["r_height_hold"] = -float(_dc(p, "w_hold_height", 4.0)) * abs(obj_z - z_safe)
+        total += terms["r_xy_progress"] + terms["r_height_hold"]
+    elif phase == 2:
+        if goal_dist <= tol_xy:
+            clip_z = float(_dc(p, "z_delta_clip_m", 0.020))
+            terms["r_z_lower"] = float(_dc(p, "w_z_lower", 30.0)) * float(
+                np.clip(z_dist_prev - z_dist, -clip_z, clip_z))
+        else:
+            descend = max(0.0, z_dist_prev - z_dist)
+            terms["r_invalid_descent"] = -float(_dc(p, "w_invalid_descent", 10.0)) * float(
+                np.clip(descend / float(_dc(p, "invalid_descent_scale_m", 0.010)), 0.0, 5.0))
+        # the object must not be pushed THROUGH the pad: one-sided floor below the resting height
+        below = max(0.0, float(f["z_goal_m"]) - obj_z)
+        terms["r_lower_floor"] = -float(_dc(p, "w_lower_floor", 6.0)) * float(
+            np.clip(below / float(_dc(p, "lower_floor_scale_m", 0.030)), 0.0, 1.0))
+        # capped "stop here" payment while the object really rests on the pad and is still held
+        dwell = 0.0
+        if (held and bool(f["on_goal_pad"]) and goal_dist <= tol_xy
+                and abs(obj_z - float(f["z_goal_m"])) <= float(_dc(p, "rest_dwell_z_tol_m", 0.020))):
+            dwell = min(float(_dc(p, "w_rest_dwell", 1.5)),
+                        float(_dc(p, "rest_dwell_cap", 9.0)) - float(f.get("rest_dwell_paid", 0.0)))
+        terms["r_rest_dwell"] = float(max(0.0, dwell))
+        total += (terms["r_z_lower"] + terms["r_invalid_descent"] + terms["r_lower_floor"]
+                  + terms["r_rest_dwell"])
+    elif phase == 3:
+        clip_open = float(_dc(p, "open_delta_clip_m", 0.010))
+        delta_open = float(np.clip(opening - opening_prev, 0.0, clip_open))
+        supported = bool(f["on_goal_pad"]) and goal_dist <= tol_xy
+        if supported:
+            terms["r_open_progress"] = float(_dc(p, "w_open_progress", 3.0)) * (
+                delta_open / clip_open)
+        else:
+            terms["r_early_open"] = -float(_dc(p, "w_early_open", 5.0)) * (delta_open / clip_open)
+        total += terms["r_open_progress"] + terms["r_early_open"]
+
+    # ---- environment-gated one-shot payments, valid in every phase
+    if bool(f["pay_success_bonus"]):
+        terms["success_bonus"] = float(_dc(p, "success_bonus", 40.0))
+    if bool(f["pay_release_bonus"]) and bool(f["release_ok"]):
+        terms["release_bonus"] = float(_dc(p, "release_bonus", 20.0))
+    if bool(f["pay_curriculum_bonus"]):
+        terms["curriculum_bonus"] = float(_dc(p, "curriculum_bonus", 15.0))
+    total += terms["success_bonus"] + terms["release_bonus"] + terms["curriculum_bonus"]
+
+    terms["total"] = float(total)
+    return float(total), terms
+
+
 def compute_reward(f: Mapping[str, Any], version: str = DEFAULT_REWARD_VERSION,
                    params: Any = None) -> Tuple[float, Dict[str, float]]:
     """Dispatch by version string.  R1 is frozen; r2-stage4 adds only the two terms above."""
@@ -431,4 +644,6 @@ def compute_reward(f: Mapping[str, Any], version: str = DEFAULT_REWARD_VERSION,
         return reward_v1a(f, p)
     if version == "r2-stage4":
         return reward_v2_stage4(f, p)
+    if version == "r3-seq":
+        return reward_v3_seq(f, p)
     raise ValueError(version)

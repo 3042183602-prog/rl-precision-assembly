@@ -1,0 +1,321 @@
+{
+ "stage3_seed0_42d": {
+  "kind": "baseline_stage3",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+  "conditions": {
+   "nominal": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 116.0,
+    "return_mean": -65.61181499343346,
+    "max_lift_mm_mean": 363.3825769430422,
+    "min_goal_mm_mean": 4.844966072595972,
+    "final_goal_mm_mean": 137.94981401901026,
+    "z_error_mm_mean": 47.08501902659969,
+    "tilt_deg_mean": 45.23183158604243,
+    "opening_mm_mean": 20.771487837497787,
+    "opening_max_mm_mean": 76.33835548327552,
+    "peak_contact_force_n_max": 4.180268626998502,
+    "failure_phase_counts": {
+     "lower": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   },
+   "pose_dr": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 118.06666666666666,
+    "return_mean": -126.86099998471859,
+    "max_lift_mm_mean": 365.7973017630429,
+    "min_goal_mm_mean": 6.751956725192784,
+    "final_goal_mm_mean": 118.86097774111549,
+    "z_error_mm_mean": 53.1083809920462,
+    "tilt_deg_mean": 51.95913750155519,
+    "opening_mm_mean": 20.367124502219617,
+    "opening_max_mm_mean": 76.33214511453043,
+    "peak_contact_force_n_max": 7.694357408913718,
+    "failure_phase_counts": {
+     "lower": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   }
+  }
+ },
+ "seq_init_46d": {
+  "kind": "phase_conditioned_init",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0/init_policy_46.zip",
+  "conditions": {
+   "nominal": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 116.0,
+    "return_mean": -65.61181499343346,
+    "max_lift_mm_mean": 363.3825769430422,
+    "min_goal_mm_mean": 4.844966072595972,
+    "final_goal_mm_mean": 137.94981401901026,
+    "z_error_mm_mean": 47.08501902659969,
+    "tilt_deg_mean": 45.23183158604243,
+    "opening_mm_mean": 20.771487837497787,
+    "opening_max_mm_mean": 76.33835548327552,
+    "peak_contact_force_n_max": 4.180268626998502,
+    "failure_phase_counts": {
+     "lower": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   },
+   "pose_dr": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 118.06666666666666,
+    "return_mean": -126.86099998471859,
+    "max_lift_mm_mean": 365.7973017630429,
+    "min_goal_mm_mean": 6.751956725192784,
+    "final_goal_mm_mean": 118.86097774111549,
+    "z_error_mm_mean": 53.1083809920462,
+    "tilt_deg_mean": 51.95913750155519,
+    "opening_mm_mean": 20.367124502219617,
+    "opening_max_mm_mean": 76.33214511453043,
+    "peak_contact_force_n_max": 7.694357408913718,
+    "failure_phase_counts": {
+     "lower": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   }
+  }
+ },
+ "seq_best_46d": {
+  "kind": "phase_conditioned_drl",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0/model_ppo_seq_seed0_best.zip",
+  "conditions": {
+   "nominal": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 43.0,
+    "return_mean": 17.23211882613459,
+    "max_lift_mm_mean": 81.13961102640924,
+    "min_goal_mm_mean": 26.844768352258622,
+    "final_goal_mm_mean": 26.844768352258622,
+    "z_error_mm_mean": 48.981565780787456,
+    "tilt_deg_mean": 7.410846174745746,
+    "opening_mm_mean": 24.744518164120603,
+    "opening_max_mm_mean": 76.2859574936917,
+    "peak_contact_force_n_max": 2.0574196247324026,
+    "failure_phase_counts": {
+     "lower": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   },
+   "pose_dr": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.03333333333333333,
+    "on_pad_rate": 0.16666666666666666,
+    "grasp_rate": 1.0,
+    "steps_mean": 47.666666666666664,
+    "return_mean": 22.018916319223738,
+    "max_lift_mm_mean": 85.84877376425435,
+    "min_goal_mm_mean": 39.034429045225366,
+    "final_goal_mm_mean": 46.155519291838196,
+    "z_error_mm_mean": 50.42691382661805,
+    "tilt_deg_mean": 9.603080351235187,
+    "opening_mm_mean": 21.087873905305788,
+    "opening_max_mm_mean": 76.28281029622212,
+    "peak_contact_force_n_max": 17.106561419690333,
+    "failure_phase_counts": {
+     "align_xy": 25,
+     "release_open": 2,
+     "lower": 2,
+     "place_height": 1
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   }
+  }
+ },
+ "seq_final_46d": {
+  "kind": "phase_conditioned_drl",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0/model_ppo_seq_seed0_final.zip",
+  "conditions": {
+   "nominal": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 46.0,
+    "return_mean": 23.17044530383418,
+    "max_lift_mm_mean": 100.1166664689064,
+    "min_goal_mm_mean": 42.504522816683675,
+    "final_goal_mm_mean": 42.504522816683675,
+    "z_error_mm_mean": 45.06317523101166,
+    "tilt_deg_mean": 0.5011914042967072,
+    "opening_mm_mean": 21.609839160217142,
+    "opening_max_mm_mean": 76.31457873116203,
+    "peak_contact_force_n_max": 0.2728973935885397,
+    "failure_phase_counts": {
+     "align_xy": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   },
+   "pose_dr": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.03333333333333333,
+    "on_pad_rate": 0.2,
+    "grasp_rate": 1.0,
+    "steps_mean": 53.666666666666664,
+    "return_mean": 18.98591298111536,
+    "max_lift_mm_mean": 108.2830095675621,
+    "min_goal_mm_mean": 37.94447922200712,
+    "final_goal_mm_mean": 64.86165353328089,
+    "z_error_mm_mean": 51.084494572877205,
+    "tilt_deg_mean": 16.825058638141996,
+    "opening_mm_mean": 20.7847091957708,
+    "opening_max_mm_mean": 76.29226942680499,
+    "peak_contact_force_n_max": 14.556045301827183,
+    "failure_phase_counts": {
+     "align_xy": 25,
+     "release_open": 3,
+     "lower": 1,
+     "place_height": 1
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 29,
+     "object_escaped_workspace": 1
+    }
+   }
+  }
+ },
+ "seq_correction_46d": {
+  "kind": "phase_conditioned_drl_corrected",
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u030.zip",
+  "conditions": {
+   "nominal": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.0,
+    "on_pad_rate": 0.0,
+    "grasp_rate": 1.0,
+    "steps_mean": 41.0,
+    "return_mean": -3.901587215909342,
+    "max_lift_mm_mean": 91.84748844584935,
+    "min_goal_mm_mean": 43.29480796112686,
+    "final_goal_mm_mean": 45.6281337623832,
+    "z_error_mm_mean": 46.58309077980706,
+    "tilt_deg_mean": 8.26302576704368,
+    "opening_mm_mean": 20.982249320598175,
+    "opening_max_mm_mean": 76.20306837415866,
+    "peak_contact_force_n_max": 0.5115188746888837,
+    "failure_phase_counts": {
+     "align_xy": 30
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   },
+   "pose_dr": {
+    "episodes": 30,
+    "successes": 0,
+    "success_rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.11351339317396876
+    ],
+    "release_rate": 0.03333333333333333,
+    "on_pad_rate": 0.1,
+    "grasp_rate": 1.0,
+    "steps_mean": 43.1,
+    "return_mean": -1.6099068072670362,
+    "max_lift_mm_mean": 97.0813870648493,
+    "min_goal_mm_mean": 39.06859981522392,
+    "final_goal_mm_mean": 52.0700784938415,
+    "z_error_mm_mean": 49.363494658018475,
+    "tilt_deg_mean": 10.97060505342299,
+    "opening_mm_mean": 22.301171547739568,
+    "opening_max_mm_mean": 76.2472552305352,
+    "peak_contact_force_n_max": 11.090136212951984,
+    "failure_phase_counts": {
+     "align_xy": 25,
+     "release_open": 2,
+     "lower": 3
+    },
+    "terminations": {
+     "object_knocked_off_pedestal": 30
+    }
+   }
+  }
+ }
+}

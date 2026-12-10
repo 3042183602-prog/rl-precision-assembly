@@ -1,0 +1,212 @@
+{
+ "tag": "ppo_seq_seed0_correction",
+ "seed": 0,
+ "created_utc": "2026-12-10T13:33:10+00:00",
+ "init_policy_46": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/init_policy_46.zip",
+ "init_policy_46_sha256": "559ab7915b804e6a0a57ba26566d47115b4fa456a447364c80538fd3985dcbfb",
+ "stage3_reference": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+ "stage3_reference_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+ "reward_version": "r3-seq",
+ "observation_dim": 46,
+ "action_dim": 7,
+ "phase_conditioning": true,
+ "curriculum": [
+  {
+   "stage": "S5_correction",
+   "steps": 30720,
+   "weights": {
+    "full": 0.45,
+    "grasp_xy": 0.1,
+    "grasp_lower": 0.25,
+    "grasp_release": 0.2
+   },
+   "learning_rate": 0.0002,
+   "kl_coef": 2.0,
+   "note": "targeted correction: lowering stop signal, gripper opening, protected approach"
+  }
+ ],
+ "ppo": {
+  "n_steps": 1024,
+  "batch_size": 256,
+  "n_epochs": 10,
+  "gamma": 0.99,
+  "device": "cpu"
+ },
+ "reference_bank": {
+  "n": 1595,
+  "episodes": 24,
+  "stage3_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c"
+ },
+ "env_steps_total": 148480,
+ "wall_seconds": 92.7263252735138,
+ "best": {
+  "score": [
+   0,
+   -46.14692689335489,
+   -48.89574373593473
+  ],
+  "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u030.zip"
+ },
+ "candidates": [
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u003.zip",
+   "stage": "S5_correction",
+   "env_steps": 120832,
+   "score": [
+    0,
+    -78.85829714978564,
+    -47.68260118423498
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.625,
+   "final_goal_mm_mean": 78.85829714978564,
+   "z_error_mm_mean": 47.68260118423498
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u006.zip",
+   "stage": "S5_correction",
+   "env_steps": 123904,
+   "score": [
+    0,
+    -134.91851560816332,
+    -45.70643887501116
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.25,
+   "final_goal_mm_mean": 134.91851560816332,
+   "z_error_mm_mean": 45.70643887501116
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u009.zip",
+   "stage": "S5_correction",
+   "env_steps": 126976,
+   "score": [
+    0,
+    -82.06719357142796,
+    -44.332174791926406
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.125,
+   "on_pad_rate": 0.375,
+   "final_goal_mm_mean": 82.06719357142796,
+   "z_error_mm_mean": 44.332174791926406
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u012.zip",
+   "stage": "S5_correction",
+   "env_steps": 130048,
+   "score": [
+    0,
+    -74.58266771660199,
+    -47.33828149264444
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.25,
+   "on_pad_rate": 0.5,
+   "final_goal_mm_mean": 74.58266771660199,
+   "z_error_mm_mean": 47.33828149264444
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u015.zip",
+   "stage": "S5_correction",
+   "env_steps": 133120,
+   "score": [
+    0,
+    -196.87010935864924,
+    -39.161449628323105
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.125,
+   "on_pad_rate": 0.5,
+   "final_goal_mm_mean": 196.87010935864924,
+   "z_error_mm_mean": 39.161449628323105
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u018.zip",
+   "stage": "S5_correction",
+   "env_steps": 136192,
+   "score": [
+    0,
+    -69.91750660051144,
+    -48.220289627445084
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.125,
+   "final_goal_mm_mean": 69.91750660051144,
+   "z_error_mm_mean": 48.220289627445084
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u021.zip",
+   "stage": "S5_correction",
+   "env_steps": 139264,
+   "score": [
+    0,
+    -69.27877586469269,
+    -51.744000282637366
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 69.27877586469269,
+   "z_error_mm_mean": 51.744000282637366
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u024.zip",
+   "stage": "S5_correction",
+   "env_steps": 142336,
+   "score": [
+    0,
+    -50.39621410103405,
+    -48.6233572281609
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 50.39621410103405,
+   "z_error_mm_mean": 48.6233572281609
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u027.zip",
+   "stage": "S5_correction",
+   "env_steps": 145408,
+   "score": [
+    0,
+    -50.60417034054393,
+    -49.380177724437566
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.25,
+   "final_goal_mm_mean": 50.60417034054393,
+   "z_error_mm_mean": 49.380177724437566
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0_correction/model_ppo_seq_seed0_correction_S5_correction_u030.zip",
+   "stage": "S5_correction",
+   "env_steps": 148480,
+   "score": [
+    0,
+    -46.14692689335489,
+    -48.89574373593473
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 46.14692689335489,
+   "z_error_mm_mean": 48.89574373593473
+  }
+ ]
+}

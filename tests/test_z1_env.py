@@ -93,6 +93,20 @@ def base_features(**over) -> dict:
         "pay_lift_bonus": False,
         "pay_success_bonus": False,
         "pay_release_bonus": False,
+        # ---- M2.6c sequential-reward features (r3-seq); r1/r2 ignore them
+        "phase": 0,
+        "xy_dist_prev_m": 0.12,
+        "z_dist_m": 0.100,
+        "z_dist_prev_m": 0.100,
+        "z_safe_m": 0.335,
+        "opening_prev_m": 0.022,
+        "grasp_ok": True,
+        "pad_clear": False,
+        "action_prev": np.zeros(ACTION_DIM),
+        "curriculum_kind_id": 0,
+        "pay_curriculum_bonus": False,
+        "curriculum_bonus": 0.0,
+        "rest_dwell_paid": 0.0,
     }
     f.update(over)
     return f

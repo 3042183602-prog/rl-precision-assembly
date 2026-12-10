@@ -58,9 +58,14 @@ from z1_ik import StateIK, rotvec, rotvec_to_mat  # noqa: E402
 from z1_reward import (  # noqa: E402
     DEFAULT_REWARD_VERSION, FEATURE_KEYS, R1Params, REWARD_VERSIONS, carry_gate, compute_reward,
 )
+from z1_seq import (  # noqa: E402
+    CURRICULUM_KINDS, CURRICULUM_NAMES, CURRICULUM_SPECS, PHASE_ALIGN, PHASE_DIM, PHASE_LABELS,
+    PHASE_LOWER, PHASE_NAMES, PHASE_RELEASE, PHASE_TRANSPORT, PhaseConfig, PhaseManager,
+    phase_one_hot,
+)
 
 __all__ = ["Z1PickPlaceEnv", "ScriptedGraspPolicy", "OBS_LABELS", "ACTION_LABELS",
-           "STAGE_NAMES", "STAGE_GOALS"]
+           "OBS_LABELS_SEQ", "STAGE_NAMES", "STAGE_GOALS", "PHASE_NAMES"]
 
 # ============================================================================ constants
 # ---- files
@@ -118,6 +123,11 @@ RELEASE_PAD_FORCE_N = 0.05     # both pad forces must stay below this (no load-b
 RELEASE_SETTLE_STEPS = 15      # 0.60 s of simultaneous settle conditions
 RELEASE_TILT_MAX_DEG = 30.0    # upright-enough for the 260 mm rod to rest on the 50 mm pad
 RELEASE_LOWER_TOL_M = 0.012    # opening may start only when object centre is this close to rest z
+# ---- M2.6c sequential curriculum (training-only sub-skill gates; the stage-4 success predicate
+# below is untouched and is still the only "success" the evaluation reports)
+CURRICULUM_HOLD_STEPS = 3      # 0.12 s a curriculum sub-skill condition must hold
+CURRICULUM_SAFE_Z_M = 0.150    # "still at a safe carrying height": object centre this far above rest
+CURRICULUM_LOWER_Z_TOL_M = 0.020  # object centre this close to the pad resting height
 FORCE_FAIL_N = 40.0         # total contact force on the object that aborts the episode
 FALL_MARGIN_M = 0.045       # object centre this far below its rest height == knocked off
 OBJECT_ESCAPE_M = 0.60      # object centre this far from its start xy == lost
@@ -181,6 +191,13 @@ ACTION_LABELS = (
 )
 assert len(OBS_LABELS) == OBS_DIM, len(OBS_LABELS)
 
+# ---- M2.6c: phase-conditioned observation.  The 42-D block is untouched; the 4-D one-hot
+# phase block is APPENDED only when the env is constructed with phase_conditioning=True, so
+# every stage 1-3 checkpoint and every earlier artifact keeps working with 42-D.
+OBS_DIM_SEQ = OBS_DIM + PHASE_DIM
+OBS_LABELS_SEQ = list(OBS_LABELS) + list(PHASE_LABELS)
+assert len(OBS_LABELS_SEQ) == OBS_DIM_SEQ, len(OBS_LABELS_SEQ)
+
 
 def quat_to_rotvec(q: np.ndarray) -> np.ndarray:
     """Rotation vector (axis * angle) of a MuJoCo quaternion (w, x, y, z)."""
@@ -226,7 +243,9 @@ class Z1PickPlaceEnv(gym.Env):
                  ik_max_iter: int = IK_MAX_ITER,
                  reset_mode: str = "original",
                  stage4a_clearance_m: Optional[float] = None,
-                 render_mode: Optional[str] = None):
+                 render_mode: Optional[str] = None,
+                 phase_conditioning: bool = False,
+                 phase_config: Optional[Dict[str, float]] = None):
         super().__init__()
         self.scene_path = Path(scene_path) if scene_path else SCENE_PATH
         if not self.scene_path.exists():
@@ -249,14 +268,28 @@ class Z1PickPlaceEnv(gym.Env):
         self.lead_max_m = float(lead_max_m)
         self.render_mode = render_mode
         self.add_goal_pad = bool(add_goal_pad)
-        if reset_mode not in ("original", "hold_ready", "mixed"):
-            raise ValueError("reset_mode must be 'original', 'hold_ready' or 'mixed'")
+        allowed_reset_modes = ("original", "hold_ready", "mixed") + tuple(
+            n for n in CURRICULUM_NAMES if n != "full")
+        if reset_mode not in allowed_reset_modes:
+            raise ValueError("reset_mode must be one of %s" % (allowed_reset_modes,))
         #: Curriculum-only reset distribution.  'hold_ready' starts the object already grasped
         #: just above the goal pad; it is used ONLY for stage-4a/4b training.  Every formal
         #: evaluation and every video uses the original reset (reset_mode='original').
         self.reset_mode = str(reset_mode)
         self.stage4a_clearance_m = float(
             STAGE_4A_CLEARANCE_M if stage4a_clearance_m is None else stage4a_clearance_m)
+
+        # ---- M2.6c phase conditioning (measured-state phase machine, appended to the obs)
+        self.phase_conditioning = bool(phase_conditioning)
+        self.phase_cfg = PhaseConfig(**(phase_config or {}))
+        self.phase_mgr = PhaseManager(self.phase_cfg)
+        self.phase = PHASE_TRANSPORT
+        self.obs_dim = int(OBS_DIM_SEQ if self.phase_conditioning else OBS_DIM)
+        #: curriculum reset kind of the CURRENT episode (0 == original full-task reset)
+        self.curriculum_kind = 0
+        self.curriculum_name = CURRICULUM_NAMES[0]
+        self.curriculum_spec = None
+        self._curriculum_cap: Optional[int] = None
 
         self.model, self.data = self._load_model()
         self._assert_no_cheat()
@@ -266,7 +299,7 @@ class Z1PickPlaceEnv(gym.Env):
         self._max_episode_steps_override = max_episode_steps
 
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(ACTION_DIM,), dtype=np.float32)
-        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(OBS_DIM,),
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(self.obs_dim,),
                                             dtype=np.float32)
 
         self.sik = StateIK(self.model, self.data, self.ik)
@@ -479,6 +512,16 @@ class Z1PickPlaceEnv(gym.Env):
         self._prev_release_phi = 0.0
         self._prev_tilt_phi = 0.0
         self._feature_keys_checked = False
+        # ---- M2.6c phase/curriculum bookkeeping (all measured, all cleared per episode)
+        self._prev_goal_dist = 0.0
+        self._prev_z_dist = 0.0
+        self._prev_opening = self.jaw_opening0 if hasattr(self, "jaw_opening0") else 0.0
+        self._prev_action = np.zeros(ACTION_DIM)
+        self._rest_dwell_paid = 0.0
+        self._curriculum_hold = 0
+        self._curriculum_success = False
+        self._curriculum_bonus_paid = False
+        self._curriculum_bonus_counted = False
         self.object_qpos_writes = 0        # total writes of the object free-joint qpos
         self.object_qpos_writes_in_step = 0
         self.last_terms: Dict[str, float] = {}
@@ -496,6 +539,8 @@ class Z1PickPlaceEnv(gym.Env):
 
     @property
     def max_episode_steps(self) -> int:
+        if self._curriculum_cap is not None:
+            return int(self._curriculum_cap)
         if self._max_episode_steps_override is not None:
             return int(self._max_episode_steps_override)
         return int(STAGE_MAX_STEPS[self.stage])
@@ -574,6 +619,148 @@ class Z1PickPlaceEnv(gym.Env):
         self._tcp_cmd = np.asarray(tcp_meas, dtype=float).copy()
         self._R_cmd = R_SIDE.copy()
 
+
+    # ------------------------------------------------ M2.6c curriculum state construction
+    def _set_cmd_box(self) -> None:
+        """Commanded-TCP workspace box.
+
+        The original box is centred on the object's initial xy.  The curriculum resets start
+        with the object at or near the GOAL, so the box must also contain the goal pose: the box
+        used is the union of the object-centred box and a goal-centred box.  For the original
+        reset the goal already lies inside the object-centred box, so the box is numerically
+        unchanged and every earlier stage-1..4 result stays reproducible (asserted by a test).
+        """
+        lo = np.array([self.obj_start[0] - CMD_BACK_M, self.obj_start[1] - CMD_SIDE_M, CMD_MIN_Z])
+        hi = np.array([self.obj_start[0] + CMD_FWD_M, self.obj_start[1] + CMD_SIDE_M,
+                       self.obj_start[2] + CMD_UP_M])
+        g = np.array([self.goal_xy[0], self.goal_xy[1], self.goal_rest_z], dtype=float)
+        lo = np.minimum(lo, g - np.array([CMD_BACK_M, CMD_SIDE_M, CMD_MIN_Z]))
+        hi = np.maximum(hi, g + np.array([CMD_FWD_M, CMD_SIDE_M, CMD_UP_M]))
+        self.cmd_lo, self.cmd_hi = lo, hi
+
+    def _finger_q_for_opening(self, target_opening: float) -> float:
+        """Finger joint |q| whose MEASURED jaw opening equals target_opening.
+
+        jaw_opening() is jaw_opening0 + q_left - q_right and the fingers are commanded
+        symmetrically (q_left = -q, q_right = +q), so the relation is linear and measured, not
+        assumed from the URDF.
+        """
+        q = 0.5 * (float(self.jaw_opening0) - float(target_opening))
+        return float(np.clip(q, 0.0, FINGER_MAX_RAD))
+
+    def _place_grasped_state(self, obj_xy, obj_z, yaw: float = 0.0,
+                             squeeze_m: float = 0.0, settle_steps: int = 140) -> bool:
+        """RESET-TIME construction of the state "object already held between the pads".
+
+        Sequence: write the object pose once through the documented reset writer, solve IK for
+        the grasp pose of that object position, command the fingers to squeeze the object by
+        squeeze_m, then run settle_steps real physics steps so the contact forms.  The grip is
+        then VERIFIED from measured pad forces and the object height; if it did not form, the
+        caller retries with a different draw.
+
+        This is a reset-time initial-state choice only.  After reset() returns nothing here runs
+        again: no weld, no mocap, no external force, no object-qpos write inside the episode.
+        """
+        self._set_object_pose(np.asarray(obj_xy, dtype=float), yaw, z=float(obj_z))
+        mujoco.mj_forward(self.model, self.data)
+        obj_p = np.asarray(self.data.qpos[self.obj_qadr:self.obj_qadr + 3], dtype=float)
+        tcp_target = self.grasp_pose(obj_p)
+        sol = self.sik.solve(tcp_target, R_SIDE,
+                             q_seed=np.asarray(self.model.qpos0[self.arm_qadr]),
+                             max_iter=400, tol_p=1e-4, tol_rot=1e-3)
+        if not np.all(np.isfinite(sol['q'])):
+            return False
+        if float(sol['pos_error']) > 2.0e-3 or float(sol['joint_margin']) < 0.02:
+            return False
+        q_arm = np.clip(sol['q'], self.arm_lo, self.arm_hi)
+        self.data.qpos[self.arm_qadr] = q_arm
+        self.data.ctrl[self.arm_ctrl] = q_arm
+        # The finger JOINTS start at the opening where the pad faces just touch the object, and
+        # the ACTUATOR target is full closure: over the settle window the pads close onto the
+        # object and the squeeze force builds up the same way the working scripted grasp builds
+        # it (measured 2.8 N per pad).  Starting the joints at full closure instead would mean an
+        # instantaneous 3.7 mm interpenetration and a launch impulse - that is not a physical
+        # initial state, so it is not used.  squeeze_m > 0 pulls the joint start slightly inside
+        # the object surface (used only as a retry knob when a draw fails to form a grip).
+        q_touch = self._finger_q_for_opening(self.obj_diameter)
+        q_start = float(np.clip(q_touch + 0.5 * float(squeeze_m), 0.0, FINGER_MAX_RAD))
+        self.data.qpos[self.finger_qadr[0]] = -q_start
+        self.data.qpos[self.finger_qadr[1]] = +q_start
+        self.data.ctrl[self.finger_ctrl[0]] = -FINGER_MAX_RAD
+        self.data.ctrl[self.finger_ctrl[1]] = +FINGER_MAX_RAD
+        qg = q_start
+        self.data.qvel[:] = 0.0
+        mujoco.mj_forward(self.model, self.data)
+        # Settle, then compensate the measured gravity sag.  The arm is position-actuated and
+        # sagged 27 mm at a 0.30 m carry pose (measured), so the commanded TCP is ramped upward
+        # in <=10 mm steps, with the IK re-solved from the MEASURED object xy each step, until
+        # the OBJECT reaches the drawn height.  The ramp is deliberately slow: a single large
+        # correction jerks the arm, the pads lose the object (measured: pads 3.3 N -> 0 N, the
+        # object fell 52 mm), which is exactly the lift failure documented in M2.3.
+        # This is a reset-time state construction, not a controller the episode uses.
+        # Let the grip form and the arm reach its sagged equilibrium.  The measured facts are:
+        #   * the arm sags 15-25 mm when the fingers close on the 0.15 kg object,
+        #   * the object then CREEPS DOWN through the pads at ~0.25 mm per physics step while the
+        #     pads are static (the documented pad-taper creep), so 'lift it back up by servo'
+        #     does not work: a measured attempt slipped 150 mm and pulled the arm along.
+        # The construction therefore does NOT fight the physics: it lets the state settle and
+        # records the height the physics actually produced.  The draw is a target for the reset
+        # distribution, and the achieved offset is reported in info['curriculum_state'] so the
+        # realised distribution is auditable.
+        for _ in range(int(settle_steps)):
+            self.data.qfrc_applied[:] = 0.0
+            mujoco.mj_step(self.model, self.data)
+        st = self._status()
+        if not bool(st['both_pads_contact']):
+            return False
+        drift = float(st['obj_pos'][2]) - float(obj_z)
+        if drift > 0.0 or drift < -0.060:      # it must not have been pushed up or lost 60 mm
+            return False
+        if float(st['speed']) > 0.10:
+            return False
+        # freeze the bookkeeping on the state the physics actually reached
+        self.obj_start = np.asarray(st['obj_pos'], dtype=float).copy()
+        self.grasp_tcp = np.asarray(tcp_target, dtype=float).copy()
+        self.park_tcp = self.park_pose(self.obj_start)
+        self.goal_dist0 = max(float(np.linalg.norm(self.obj_start[:2] - self.goal_xy)), 1e-3)
+        self._finger_cmd = np.array([-qg, qg], dtype=float)
+        tcp_meas, _ = self.sik.tcp()
+        self._tcp_cmd = np.asarray(tcp_meas, dtype=float).copy()
+        self._R_cmd = R_SIDE.copy()
+        self.curriculum_state = dict(
+            draw_xy=np.asarray(obj_xy, dtype=float).tolist(), draw_z=float(obj_z),
+            realised_obj_pos=np.asarray(st['obj_pos'], dtype=float).tolist(),
+            realised_opening_m=float(st['opening']),
+            pad_force=list(map(float, st['pad_force'])),
+            sag_m=float(drift),
+            z_above_rest_m=float(st['obj_pos'][2] - self.goal_rest_z),
+            xy_from_goal_m=float(st['goal_dist']),
+        )
+        return True
+
+    def _init_grasped_curriculum(self, spec, rng) -> None:
+        """Draw a curriculum initial state for spec and build it with real physics."""
+        rest = float(self.goal_rest_z)
+        goal = np.asarray(self.goal_xy, dtype=float)
+        last = None
+        for squeeze in (0.002, 0.004, 0.006):
+            for _ in range(8):
+                mag = float(rng.uniform(*spec.xy_m))
+                if mag > 0.0:
+                    ang = float(rng.uniform(-math.pi, math.pi))
+                    xy = goal + mag * np.array([math.cos(ang), math.sin(ang)])
+                else:
+                    xy = goal.copy()
+                if spec.xy_jitter_m > 0.0:
+                    xy = xy + rng.uniform(-spec.xy_jitter_m, spec.xy_jitter_m, size=2)
+                z = rest + float(rng.uniform(*spec.z_m))
+                if self._place_grasped_state(xy, z, yaw=0.0, squeeze_m=squeeze):
+                    return
+                last = (np.asarray(xy).tolist(), float(z), float(squeeze))
+        raise RuntimeError(
+            'could not build a verified grasped state for curriculum %r (last attempt %r)'
+            % (getattr(spec, 'name', spec), last))
+
     # ---------------------------------------------------------------- reset
     def reset(self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None):
         super().reset(seed=seed)
@@ -587,6 +774,15 @@ class Z1PickPlaceEnv(gym.Env):
             # half keep the full original transport distribution so the stage-3 skill is not
             # forgotten.  Formal evaluation never uses this mode.
             init_mode = "hold_ready" if float(self.np_random.random()) < 0.5 else "original"
+        # ---- M2.6c: which curriculum reset distribution this episode starts from (0 == full)
+        curriculum_name = init_mode if init_mode in CURRICULUM_KINDS else "full"
+        if init_mode == "original":
+            curriculum_name = "full"
+        self.curriculum_name = curriculum_name
+        self.curriculum_kind = int(CURRICULUM_KINDS[curriculum_name])
+        self.curriculum_spec = CURRICULUM_SPECS.get(curriculum_name)
+        self._curriculum_cap = (None if self.curriculum_spec is None
+                                else int(self.curriculum_spec.step_cap))
 
         m, d = self.model, self.data
         rng = self.np_random
@@ -642,12 +838,14 @@ class Z1PickPlaceEnv(gym.Env):
         self._finger_cmd = np.zeros(2)
         if init_mode == "hold_ready" and self.stage in (4, 5):
             self._init_hold_ready_state()
-        self.cmd_lo = np.array([self.obj_start[0] - CMD_BACK_M,
-                                self.obj_start[1] - CMD_SIDE_M,
-                                CMD_MIN_Z])
-        self.cmd_hi = np.array([self.obj_start[0] + CMD_FWD_M,
-                                self.obj_start[1] + CMD_SIDE_M,
-                                self.obj_start[2] + CMD_UP_M])
+        if self.curriculum_kind != 0:
+            self._init_grasped_curriculum(self.curriculum_spec, rng)
+        self._set_cmd_box()
+        # ---- phase machine: curriculum episodes START in their sub-skill phase, the full task
+        # always starts in phase 0 (transport).  The phase is then owned by the physics.
+        start_phase = (PHASE_TRANSPORT if self.curriculum_spec is None
+                       else int(self.curriculum_spec.phase))
+        self.phase = self.phase_mgr.reset(start_phase)
 
         obs = self._observe()
         st = self._status()
@@ -659,8 +857,18 @@ class Z1PickPlaceEnv(gym.Env):
         self._prev_tcp = np.asarray(st["tcp"], dtype=float).copy()
         self._prev_lateral = float(st["lateral"])
         self._prev_rot_error = float(np.linalg.norm(rotvec(R_SIDE @ st["R"].T)))
+        # ---- M2.6c potentials for the sequential reward (measured distances only)
+        self._prev_goal_dist = float(st["goal_dist"])
+        self._prev_z_dist = abs(float(st["obj_pos"][2]) - float(self.goal_rest_z))
+        self._prev_opening = float(st["opening"])
+        self._prev_action = np.zeros(ACTION_DIM)
         info = {
             "stage": self.stage,
+            "curriculum_state": getattr(self, "curriculum_state", None),
+            "phase": int(self.phase),
+            "phase_name": PHASE_NAMES[int(self.phase)],
+            "curriculum": self.curriculum_name,
+            "curriculum_kind": int(self.curriculum_kind),
             "stage_name": STAGE_NAMES[self.stage],
             "obj_start": self.obj_start.tolist(),
             "grasp_tcp": self.grasp_tcp.tolist(),
@@ -800,8 +1008,14 @@ class Z1PickPlaceEnv(gym.Env):
             np.array(st["pad_force"], dtype=float),
             np.array([d.qpos[self.finger_qadr[0]], d.qpos[self.finger_qadr[1]]], dtype=float),
             np.array([st["lateral"], st["lift"], 1.0 if st["in_gripper"] else 0.0]),
-        ]).astype(np.float32)
-        if obs.shape != (OBS_DIM,):
+        ])
+        if self.phase_conditioning:
+            # M2.6c: append the measured-state phase one-hot (obs 42 -> 46).  The 42-D block is
+            # bit-identical to the unpreconditioned env; the phase block is what tells the policy
+            # which sub-skill the CURRENT physics state belongs to.
+            obs = np.concatenate([obs, phase_one_hot(self.phase)])
+        obs = obs.astype(np.float32)
+        if obs.shape != (self.obs_dim,):
             raise RuntimeError("observation has shape %s" % (obs.shape,))
         if not np.all(np.isfinite(obs)):
             raise RuntimeError("non-finite observation %s" % (obs,))
@@ -849,6 +1063,10 @@ class Z1PickPlaceEnv(gym.Env):
         lift_phi, transport_phi = st["lift_phi"], st["transport_phi"]
         self._update_release_bookkeeping(st)
 
+        # ---- M2.6c phase update: pure function of MEASURED state, no actions, no futures.
+        if self.stage in (4, 5):
+            self.phase = self.phase_mgr.update(st)
+
         success = self._is_success(st)
         self._success_hold = self._success_hold + 1 if success else 0
         # Stage 4a already requires a 13-step hold inside _is_success; do not demand a second
@@ -856,7 +1074,14 @@ class Z1PickPlaceEnv(gym.Env):
         required_hold = 1 if self.stage == 5 else HOLD_STEPS
         terminated_success = self._success_hold >= required_hold
         failure = self._failure_reason(st)
-        terminated = bool(terminated_success or failure is not None)
+        # ---- M2.6c curriculum sub-skill outcome (curriculum episodes only; the frozen stage-4
+        # success predicate above is NEVER used or modified by this).
+        curriculum_ok = self._curriculum_outcome(st)
+        self._curriculum_hold = self._curriculum_hold + 1 if curriculum_ok else 0
+        self._curriculum_success = bool(curriculum_ok and self._curriculum_hold >= CURRICULUM_HOLD_STEPS)
+        if self._curriculum_success and not self._curriculum_bonus_paid:
+            self._curriculum_bonus_paid = True
+        terminated = bool(terminated_success or failure is not None or self._curriculum_success)
         if terminated_success and not self._success_bonus_paid:
             self._success_bonus_paid = True
         truncated = bool((not terminated) and self._steps >= self.max_episode_steps)
@@ -903,7 +1128,7 @@ class Z1PickPlaceEnv(gym.Env):
                 and st["goal_dist"] <= GOAL_TOL_XY_M
                 and not st["released"]
                 and carry_gate(gate_state, self.reward_p) > 0.0),
-            "release_ok": bool(self._release_clear_steps >= RELEASE_SETTLE_STEPS
+            "release_ok": bool(self._release_clear_steps >= self._release_settle_steps()
                                and not self._release_early),
             "hold_phi": float(st["hold_phi"]),
             "hold_phi_prev": float(self._prev_hold_phi),
@@ -925,6 +1150,23 @@ class Z1PickPlaceEnv(gym.Env):
             "release_phi_prev": float(self._prev_release_phi),
             "tilt_phi": float(st["tilt_phi"]),
             "tilt_phi_prev": float(self._prev_tilt_phi),
+            # ---- M2.6c sequential-reward features (all measured; see docs/M2_6C_*)
+            "phase": int(self.phase),
+            "xy_dist_prev_m": float(self._prev_goal_dist),
+            "z_dist_m": float(abs(float(st["obj_pos"][2]) - float(self.goal_rest_z))),
+            "z_dist_prev_m": float(self._prev_z_dist),
+            "z_safe_m": float(self.goal_rest_z + CURRICULUM_SAFE_Z_M),
+            "opening_prev_m": float(self._prev_opening),
+            "grasp_ok": bool(st["in_gripper"] and st["both_pads_contact"]),
+            "pad_clear": bool(st["pad_clear"]),
+            "released": bool(st["released"]),
+            "action_prev": self._prev_action,
+            "curriculum_kind_id": int(self.curriculum_kind),
+            "pay_curriculum_bonus": bool(self._curriculum_bonus_paid
+                                         and not self._curriculum_bonus_counted),
+            "curriculum_bonus": (float(self.curriculum_spec.bonus)
+                                 if self.curriculum_spec is not None else 0.0),
+            "rest_dwell_paid": float(self._rest_dwell_paid),
         }
         if (self.stage == 5 and st["hold_ok"]
                 and self._hold_dwell_paid < self.reward_p.hold_dwell_cap):
@@ -949,10 +1191,18 @@ class Z1PickPlaceEnv(gym.Env):
             self._release_bonus_counted = True
         if feats["pay_hold_bonus"]:
             self._hold_bonus_counted = True
+        if feats["pay_curriculum_bonus"]:
+            self._curriculum_bonus_counted = True
+        self._rest_dwell_paid += float(terms.get("r_rest_dwell", 0.0))
         self._prev_lift_phi, self._prev_transport_phi = lift_phi, transport_phi
         self._prev_hold_phi = float(st["hold_phi"])
         self._prev_release_phi = float(st["release_phi"])
         self._prev_tilt_phi = float(st["tilt_phi"])
+        # ---- M2.6c potentials and the previous action (for the smoothness term)
+        self._prev_goal_dist = float(st["goal_dist"])
+        self._prev_z_dist = abs(float(st["obj_pos"][2]) - float(self.goal_rest_z))
+        self._prev_opening = float(st["opening"])
+        self._prev_action = np.asarray(a, dtype=float).copy()
         self._prev_tcp = np.asarray(st["tcp"], dtype=float).copy()
         self._prev_lateral = float(st["lateral"])
         self._prev_rot_error = rot_err_now
@@ -990,6 +1240,15 @@ class Z1PickPlaceEnv(gym.Env):
             "release_early": self._release_early,
             "release_clear_steps": self._release_clear_steps,
             "release_bonus_paid": self._release_bonus_paid,
+            # ---- M2.6c
+            "phase": int(self.phase),
+            "phase_name": PHASE_NAMES[int(self.phase)],
+            "phase_summary": self.phase_mgr.summary(),
+            "curriculum": self.curriculum_name,
+            "curriculum_kind": int(self.curriculum_kind),
+            "curriculum_success": bool(self._curriculum_success),
+            "curriculum_bonus_paid": bool(self._curriculum_bonus_paid),
+            "terminal_conditions": self._terminal_conditions(st),
             "cmd_lead_clipped": lead_clipped,
             "ik_pos_error_m": float(sol["pos_error"]),
             "ik_rot_error_rad": float(sol["rot_error"]),
@@ -998,6 +1257,59 @@ class Z1PickPlaceEnv(gym.Env):
         }
         self.last_info = info
         return self._observe(), float(reward), terminated, truncated, info
+
+    # ------------------------------------------------ M2.6c curriculum outcome / terminal gate
+    def _release_settle_steps(self) -> int:
+        """Reward-side settle window (a reward parameter; the success predicate is frozen)."""
+        return int(getattr(self.reward_p, "release_settle_steps", RELEASE_SETTLE_STEPS))
+
+    def _curriculum_outcome(self, st: Dict[str, Any]) -> bool:
+        """Measured sub-skill success for the CURRENT curriculum episode.
+
+        Kind 0 (full task) always returns False: the full task is scored ONLY by the frozen
+        stage-4 predicate.  Kind 1 (XY alignment) requires the object held, XY inside the frozen
+        30 mm tolerance and the object still at a safe carrying height, so the sub-skill cannot be
+        earned by lowering first.  Kind 2 (lowering) requires real object-pad contact with XY in
+        tolerance and the object still held.  Kind 3 (release) requires the env's own settled
+        release window (release_ok), which is measured, not commanded.
+        """
+        kind = int(self.curriculum_kind)
+        if kind == 0:
+            return False
+        held = bool(st["in_gripper"] and st["both_pads_contact"])
+        obj_z = float(np.asarray(st["obj_pos"])[2])
+        if kind == 1:
+            return bool(held and st["goal_dist"] <= GOAL_TOL_XY_M
+                        and obj_z >= self.goal_rest_z + CURRICULUM_SAFE_Z_M)
+        if kind == 2:
+            return bool(held and st["on_goal_pad"] and st["goal_dist"] <= GOAL_TOL_XY_M
+                        and abs(obj_z - self.goal_rest_z) <= CURRICULUM_LOWER_Z_TOL_M)
+        # kind 3: measured release - jaws really open, no load-bearing pad force, the object
+        # really on the goal pad, xy in tolerance and the object nearly still.  All measured.
+        return bool(st["released"] and st["pad_clear"] and st["on_goal_pad"]
+                    and st["goal_dist"] <= GOAL_TOL_XY_M
+                    and float(st["speed"]) <= 0.10)
+
+    def _terminal_conditions(self, st: Dict[str, Any]) -> Dict[str, bool]:
+        """The eight measured conditions of the M2.6c terminal payment, as booleans.
+
+        Every entry is measured; none is a command.  The env's frozen stage-4 success predicate
+        already ANDs (1)(2)(3) plus release; the release window adds (4)(5)(7)(8).  Exposing them
+        individually is what makes the terminal payment testable one condition at a time.
+        """
+        return {
+            "object_at_goal_xy": bool(st["goal_dist"] <= GOAL_TOL_XY_M),
+            "object_height_ok": bool(abs(float(st["obj_pos"][2]) - self.goal_rest_z) <= GOAL_TOL_Z_M),
+            "attitude_ok": bool(st["tilt_deg"] <= RELEASE_TILT_MAX_DEG),
+            "object_supported": bool(st["on_goal_pad"]),
+            "jaws_open": bool(st["released"]),
+            "load_released": bool(st["pad_clear"]),
+            "motion_settled": bool(st["speed"] <= REST_SPEED_MPS
+                                   and st["ang_speed"] <= REST_ANG_SPEED_RADPS),
+            "settle_window_complete": bool(
+                self._release_clear_steps >= self._release_settle_steps()
+                and not self._release_early),
+        }
 
     # ---------------------------------------------------------------- success / failure
     def _is_success(self, st: Dict[str, Any]) -> bool:
@@ -1064,7 +1376,7 @@ class Z1PickPlaceEnv(gym.Env):
             and st["ang_speed"] <= REST_ANG_SPEED_RADPS
             and not self._release_early)
         self._release_clear_steps = self._release_clear_steps + 1 if settled else 0
-        if self._release_clear_steps >= RELEASE_SETTLE_STEPS:
+        if self._release_clear_steps >= self._release_settle_steps():
             self._release_bonus_paid = True
 
     def _failure_reason(self, st: Dict[str, Any]) -> Optional[str]:

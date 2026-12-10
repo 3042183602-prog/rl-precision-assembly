@@ -1,0 +1,42 @@
+{
+  "checkpoint": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_seed0/init_policy_46.zip",
+  "checkpoint_sha256": "57a54678f70f791158fed960826192ac18a730a1cd3b75452ebc4e4bee3453b5",
+  "policy_class": "PhaseGripperPolicy",
+  "n_observations": 200,
+  "n_samples": 2000,
+  "seed": 20240601,
+  "observation_source": "200 random rows from reference_bank.npz with the trailing phase block forced to the phase-3 one-hot vector",
+  "inherited": {
+    "gripper_mean_of_means": -2.9172167778015137,
+    "gripper_mean_min": -3.2747762203216553,
+    "gripper_mean_max": -2.665222406387329,
+    "gripper_std": 0.9250761270523071,
+    "gripper_log_std": -0.07787922024726868,
+    "p_gripper_gt_0": 0.001500000013038516,
+    "p_gripper_gt_0p5": 0.0
+  },
+  "exploration_2p5": {
+    "gripper_mean_of_means": -2.9172167778015137,
+    "gripper_mean_min": -3.2747762203216553,
+    "gripper_mean_max": -2.665222406387329,
+    "gripper_std": 2.5,
+    "gripper_log_std": 0.9162907600402832,
+    "p_gripper_gt_0": 0.11599999666213989,
+    "p_gripper_gt_0p5": 0.0860000029206276
+  },
+  "exploration_2p5_phase_bias_3": {
+    "gripper_mean_of_means": 0.08278287202119827,
+    "gripper_mean_min": -0.2747762203216553,
+    "gripper_mean_max": 0.3347775936126709,
+    "gripper_std": 2.5,
+    "gripper_log_std": 0.9162907600402832,
+    "p_gripper_gt_0": 0.4925000071525574,
+    "p_gripper_gt_0p5": 0.40799999237060547,
+    "phase_bias": [
+      0.0,
+      0.0,
+      0.0,
+      3.0
+    ]
+  }
+}

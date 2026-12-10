@@ -1,0 +1,280 @@
+{
+ "obs_dim": 46,
+ "obs_dim_base": 42,
+ "obs_prefix_max_abs_diff": 0.0,
+ "obs_phase_block": [
+  1.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "scripted": {
+  "success": true,
+  "failure": null,
+  "steps": 127,
+  "return": 94.34943315036013,
+  "phase_summary": {
+   "phase": 3,
+   "phase_name": "release",
+   "advances": 3,
+   "rollbacks": 0,
+   "n_updates": 127,
+   "phase_visits": {
+    "transport": 72,
+    "align_xy": 10,
+    "lower": 23,
+    "release": 23
+   }
+  },
+  "terminal_conditions": {
+   "object_at_goal_xy": true,
+   "object_height_ok": true,
+   "attitude_ok": true,
+   "object_supported": true,
+   "jaws_open": true,
+   "load_released": true,
+   "motion_settled": true,
+   "settle_window_complete": true
+  },
+  "obj_z": 0.18544394374411252,
+  "goal_dist_mm": 5.564580672939809,
+  "phase_visits": {
+   "transport": 71,
+   "align_xy": 10,
+   "lower": 23,
+   "release": 23
+  },
+  "first_phase_changes": [
+   71,
+   81,
+   104
+  ]
+ },
+ "curriculum": {
+  "grasp_xy": [
+   {
+    "seed": 0,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 40.95846915895768,
+    "z_above_rest_mm": 296.1162424309818,
+    "both_pads": true,
+    "opening_mm": 19.853827001476766,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 1,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 74.64515046826163,
+    "z_above_rest_mm": 202.79988975904118,
+    "both_pads": true,
+    "opening_mm": 19.85856302290945,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 2,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 46.49042709901469,
+    "z_above_rest_mm": 271.33336437609006,
+    "both_pads": true,
+    "opening_mm": 19.85927191806442,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 3,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 44.299253712706225,
+    "z_above_rest_mm": 276.14060769511605,
+    "both_pads": true,
+    "opening_mm": 19.862584458028515,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 4,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 43.92011394432941,
+    "z_above_rest_mm": 232.46585369250943,
+    "both_pads": true,
+    "opening_mm": 19.854365497881727,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 5,
+    "obs_dim": 46,
+    "phase": 1,
+    "phase_name": "align_xy",
+    "xy_mm": 95.74641048982869,
+    "z_above_rest_mm": 245.06518468677297,
+    "both_pads": true,
+    "opening_mm": 19.86059071055762,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   }
+  ],
+  "grasp_lower": [
+   {
+    "seed": 0,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 8.516076334726895,
+    "z_above_rest_mm": 230.85616271673504,
+    "both_pads": true,
+    "opening_mm": 19.85778136944152,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 1,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 8.18168720896871,
+    "z_above_rest_mm": 133.65027756110288,
+    "both_pads": true,
+    "opening_mm": 19.858048973295276,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 2,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 3.6541119822851456,
+    "z_above_rest_mm": 22.76959132318576,
+    "both_pads": true,
+    "opening_mm": 19.856441527240015,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 3,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 8.967370851653534,
+    "z_above_rest_mm": 182.10921238018474,
+    "both_pads": true,
+    "opening_mm": 19.86061637053461,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 4,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 10.101431259911433,
+    "z_above_rest_mm": 60.58528348701792,
+    "both_pads": true,
+    "opening_mm": 19.856481792024336,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 5,
+    "obs_dim": 46,
+    "phase": 2,
+    "phase_name": "lower",
+    "xy_mm": 7.937778249430377,
+    "z_above_rest_mm": 20.28923339411032,
+    "both_pads": true,
+    "opening_mm": 19.859419964991154,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   }
+  ],
+  "grasp_release": [
+   {
+    "seed": 0,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 2.851377808402562,
+    "z_above_rest_mm": 0.21083191820622793,
+    "both_pads": true,
+    "opening_mm": 19.978513873209884,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 1,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 3.2526070775606835,
+    "z_above_rest_mm": 0.36489705992792665,
+    "both_pads": true,
+    "opening_mm": 19.91771405766188,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 2,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 1.7133540088875068,
+    "z_above_rest_mm": 0.1958338297980977,
+    "both_pads": true,
+    "opening_mm": 19.965989909412453,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 3,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 11.327003914523326,
+    "z_above_rest_mm": 0.36616891092819404,
+    "both_pads": true,
+    "opening_mm": 19.940629798433726,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 4,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 6.7505009813397505,
+    "z_above_rest_mm": 0.21079144461841337,
+    "both_pads": true,
+    "opening_mm": 19.950061922802252,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   },
+   {
+    "seed": 5,
+    "obs_dim": 46,
+    "phase": 3,
+    "phase_name": "release",
+    "xy_mm": 6.432833532088178,
+    "z_above_rest_mm": 0.18503968753405542,
+    "both_pads": true,
+    "opening_mm": 19.940916706958525,
+    "held_first_5": 5,
+    "terminated_on_standstill": false
+   }
+  ]
+ },
+ "phase0_r_smooth_mean": -0.0027726750144288445,
+ "phase0_r3_vs_r1_steps": 71,
+ "phase0_r3_vs_r1_max_abs_diff": 0.0
+}
