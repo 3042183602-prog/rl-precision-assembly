@@ -128,14 +128,21 @@ already failing `object_knocked_off_pedestal`; it never sits on the pad.
 
 ## 5. Gate table
 
+G1-G4 are inherited from the 4a round (docs/M2_6_STAGE4B_DOWN_RELEASE.md) and are repeated here
+so the whole M2.6 gate chain is visible in one table. G5-G10 are this round.
+
 | Gate | Status | Measured evidence |
 |---|---|---|
+| G1 checkpoint / training-state audit | PASS | stage-3 checkpoints load and re-score; seed1 stage-3 retry is 1/8 and was rejected; the SB3 zip holds policy + Adam state only (no running obs stats, no RNG state) - reported, not hidden |
+| G2 stage-4a training executed | PASS | corrected 4a: 20,480 new env steps per seed, config + per-update/per-episode CSVs + manifests + SHA256SUMS |
+| G3 stage-4a hold | **FAIL** | seed0 **7/8** (xy 29.8 mm, hold error 1.7 mm mean / 5.2 mm max), seed2 **0/8** (xy 159.3 mm, 0 hold steps). The >=6/8-per-seed requirement is not met. |
+| G4 reward code + exploit tests | PASS | 31/31 pytest; every forbidden release state pays 0 (weld-free, no object qpos writes) |
 | **G5 4b training executed** | **PASS** | 30,720 new env steps, warm-start sha256, checkpoint sha256, config, 30 update rows, 429 episode rows, SHA256SUMS. Optimizer present; no VecNormalize/RNG state. |
 | **G6 object really lowered onto the pad** | **FAIL** | On-pad contact 0% in formal evaluation. Mean lowering 226.4 mm but final z = 0.1378 m, i.e. 47.2 mm BELOW the 0.185 m resting centre; the object fails at the pedestal edge, not on the pad. |
 | **G7 gripper really opened** | **FAIL** | Final measured opening 20.6 mm, below the 32 mm release threshold. released 0/30, release_started false in the demo trace; commanded a[6] = -1.00 for the entire post-grasp roll-out. |
 | **G8 object rests stably after release** | **FAIL** | No release at the goal, so there is no post-release rest to measure. came_to_rest 0/30. |
 | **G9 end-to-end from original reset, N=30** | **FAIL** | 0/30 nominal, Wilson [0.0, 11.4]; 0/30 pose-DR-on, Wilson [0.0, 11.4]. |
-| **G10 multi-seed statistics** | **BLOCKED** | Only seed 0 is valid in this round. No seed-1 or seed-2 4b claim is made; previous seed-2 4a was already invalid (0/8). |
+| **G10 multi-seed statistics** | **BLOCKED** | Only seed 0 is valid in this round. No seed-1 or seed-2 4b claim is made; previous seed-2 4a was already invalid (0/8). The 4b success video is consequently NOT RUN: what exists is a labelled failure video of the 4b policy plus a scripted-expert feasibility reference (section 9). |
 
 ## 6. End-to-end evaluation from the ORIGINAL reset
 
@@ -199,6 +206,51 @@ Measured facts:
   (`settle_time_steps` 0/429), and 0/429 reached xy <= 30 mm with abs(z - rest) <= 15 mm
   after release. The one-shot release bonus was never paid.
 
+## 7b. Fixed-list diagnosis (measured)
+
+`scripts/z1_diag_stage4b.py` re-plays the 4b final policy on the same 30 nominal seeds and
+answers the pre-registered checklist from per-step traces
+(`results/z1_eval/stage4b/failure_diagnosis.json`). Measurement only: no criterion, reward or
+model changed.
+
+| Fixed-list item | Measured | Verdict |
+|---|---|---|
+| no lowering | lowering >= 10 mm in **30/30**, mean **226.4 mm** | **refuted** - it does lower |
+| wrong direction | **30/30** descend while xy is still outside tolerance; the descent starts at the carry peak | **confirmed** - the timing/direction is wrong, not the magnitude |
+| xy drift | min goal distance 56.6 mm (best case, and reached at step 24), final 115.8 mm, drift 59.2 mm; **0/30** ever enter the 30 mm tolerance; **30/30** drift out by >= 20 mm | **confirmed** |
+| attitude | final tilt **1.8 deg**, **30/30** within 10 deg | **refuted** - uprightness is solved |
+| bounce | **0/30** episodes touch the goal pad at all, so pad contact followed by separation cannot occur | not applicable |
+| jaw never opens | commanded a[6] after the grasp is **-1.00 for every step of every episode**; **0/30** command anything above -0.9; measured opening 20.6 mm vs the 32 mm release threshold | **confirmed** |
+| tips after release | **0/30** release after the grasp | not applicable |
+| settle unmet | **0/30** meet goal-xy + rest; **0/30** within +-15 mm of 0.185 m; mean final z error 47.2 mm | **confirmed** |
+
+Attribution, in the order the failure occurs: the **state/action interface is intact** (it lowers,
+it is upright, the jaws obey commands - the grasp phase is unaffected), the **reward signal did
+not produce the required behaviour** (the potential terms are monotone in distance-to-goal, so a
+descent is always better than holding height even 116 mm away), and the **optimisation had no
+positive sample to reinforce** (0/429 training episodes paid the release bonus, 0/429 reached the
+goal pose, so PPO never saw the state the bonus is attached to).
+
+## 7c. Protocol caveat discovered while diagnosing: the nominal condition has one rollout
+
+Every policy's "nominal" column is 30 *rows* but **one** independent rollout: with
+`domain_randomisation=False` the env reset consumes the seed only for the randomisation, so
+`reset(seed=13000..13029)` produces bit-identical initial states. Verified directly in
+`per_episode.csv` - for the 4b final policy, `final_obj_x`, `final_obj_z`, `steps`,
+`lowering_mm` and `tilt_deg` each have **1 unique value across the 30 nominal rows** of every
+policy (stage-3, 4a, 4b, scripted), while the pose-DR rows have 30.
+
+Consequences, stated plainly:
+
+* The nominal 0/30 is the same measurement repeated; its Wilson interval [0.0, 11.4] is **not**
+  30 independent trials. The informative interval for this policy is the pose-DR one
+  (0/30 distinct rollouts, [0.0, 11.4]).
+* The same applies to the earlier nominal numbers in `docs/M2_5_PPO_PICK_AND_PLACE.md`
+  (stage 1-3 "100 %" in 25/26/57 steps): those are one deterministic rollout each, not 30.
+  The per-seed held-out tables and the pose/mass DR tables are the multi-sample evidence.
+* Nothing was re-tuned because of this; the evaluation protocol is reported as it actually
+  behaved, and the scripted expert's 30/30 pose-DR result stands on 30 distinct rollouts.
+
 ## 8. Answer: can PPO learn lower + release from this holding warm start?
 
 **Not within the fixed 30,000-step budget and the frozen interface.** The run is a real 4b
@@ -242,6 +294,11 @@ camera. stage4b_demo.mp4 is explicitly a **failure**, not a demonstration of suc
    only code changes are reward terms and reward-only measured features.
 7. Compute used: final training 120.7 s, formal evaluation 72.0 s, tests 6.4 s, nine kept
    pilots 529.3 s, plus short diagnostics; total well under the 35-minute cap.
+8. **The nominal column is one rollout repeated 30 times** (section 7c). The pose-DR column is
+   the only 30-sample condition in this report; the nominal Wilson interval is quoted for
+   completeness and must not be read as 30 independent trials.
+9. The diagnosis in sections 7 and 7b is measurement of a already-trained checkpoint
+   (`scripts/z1_diag_stage4b.py`, 1.9 s); it trains nothing and changes nothing.
 
 ## 11. Artifacts
 
@@ -261,6 +318,7 @@ Evaluation:
 * results/z1_eval/stage4b/summary.json (Wilson intervals, phases, final poses)
 * results/z1_eval/stage4b/comparison_table.md and .csv
 * results/z1_eval/stage4b/stage4b_training_curves.png
+* results/z1_eval/stage4b/failure_diagnosis.json (fixed-list diagnosis, scripts/z1_diag_stage4b.py)
 * results/z1_eval/stage4b/stage4b_demo.mp4 (labelled failure)
 * results/z1_eval/stage4b/stage4b_best_failing.mp4 (labelled failure)
 * results/z1_eval/stage4b/scripted_expert_success.mp4 (reference)

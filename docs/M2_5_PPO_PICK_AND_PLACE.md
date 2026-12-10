@@ -130,6 +130,13 @@ is earned by carrying the object high, not by placing it.
 * PPO uses the stage-k checkpoint on stage k, selected by held-out evaluation.
 * Every success is the environment's own measured success flag; no threshold was relaxed.
 * Intervals are Wilson score 95% intervals, not normal approximations.
+* **Read the nominal column correctly:** with domain_randomisation=False the reset is
+  deterministic, so the 30 nominal rows of any one policy are 30 copies of ONE rollout. Their
+  Wilson interval is therefore reported for completeness but is not 30 independent trials
+  (verified in M2.6b: `final_obj_x`, `final_obj_z`, `steps`, `lowering_mm`, `tilt_deg` each
+  have exactly 1 unique value across the 30 nominal rows of every policy, while the pose-DR rows
+  have 30). The multi-sample evidence in this document is the per-seed held-out table and the
+  object-pose/mass DR tables, not the nominal Wilson interval.
 * Per-episode CSV fields include success, steps, max/final object lift in mm, final goal error,
   peak contact force, per-pad force at first grasp and peak grasp force, knocked-over flag,
   object tilt, release, opening, termination reason and failure string.

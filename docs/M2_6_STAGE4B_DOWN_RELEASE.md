@@ -142,12 +142,12 @@ to the measured carrying height, 4a went from 0/8 to 7/8 with the same 20k budge
 | G2 stage-4a training executed | PASS | corrected 4a 20,480 steps per seed; logs/checkpoints/manifests/SHA256SUMS |
 | G3 stage-4a hold | **FAIL** | seed0 **7/8** (xy 29.8 mm, hold error 1.7 mm mean / 5.2 mm max, release 0%), seed2 **0/8** (xy 159.3 mm, hold steps 0). Requirement >=6/8 per seed is not met. |
 | G4 reward code + exploit tests | PASS | 28/28 pytest; all forbidden release states pay 0 |
-| G5 stage-4b training | NOT RUN | stopped at G3 |
-| G6 lowering onto pad | NOT RUN | stopped at G3 |
-| G7 gripper opens | NOT RUN | stopped at G3 |
-| G8 stable rest | NOT RUN | stopped at G3 |
-| G9 formal 4b N=30 | NOT RUN | stage3/4a/scripted end-to-end still measured |
-| G10 4b success video | NOT RUN | failing 4a video + scripted reference only |
+| G5 stage-4b training | NOT RUN in this record | this round stopped at G3; the later M2.6b round ran it - **PASS** (30,720 steps, seed 0) |
+| G6 lowering onto pad | NOT RUN in this record | later M2.6b round: **FAIL** (0 % goal-pad contact) |
+| G7 gripper opens | NOT RUN in this record | later M2.6b round: **FAIL** (20.6 mm < 32 mm, a[6] = -1.00) |
+| G8 stable rest | NOT RUN in this record | later M2.6b round: **FAIL** (no release, 0/30 at rest) |
+| G9 formal 4b N=30 | NOT RUN in this record | later M2.6b round: **FAIL** 0/30 [0.0, 11.4] nominal and pose-DR |
+| G10 multi-seed 4b + success video | NOT RUN | later M2.6b round: **BLOCKED** (one seed only), so no success video - labelled failure video instead |
 
 ## 7. Corrected G3 detail
 
