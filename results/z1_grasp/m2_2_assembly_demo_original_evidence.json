@@ -1,0 +1,149 @@
+{
+  "success": false,
+  "insertion_depth_mm": 5.134,
+  "xy_error_mm": 37.789,
+  "verticality": 0.9786,
+  "peg_final": [
+    0.55575,
+    -0.15225,
+    0.45007
+  ],
+  "hole_xy": [
+    0.52,
+    -0.14
+  ],
+  "max_contact_force_n": 21.4555,
+  "phases": [
+    {
+      "phase": "start",
+      "peg": [
+        0.52,
+        0.06,
+        0.48519
+      ],
+      "verticality": 1.0,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 199.997
+    },
+    {
+      "phase": "pre_grasp",
+      "peg": [
+        0.51929,
+        0.06007,
+        0.48519
+      ],
+      "verticality": 1.0,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 200.071,
+      "servo_pos_error_mm": 3.462,
+      "servo_rot_error_rad": 0.0062,
+      "servo_sub_iters": 2,
+      "servo_reached": false
+    },
+    {
+      "phase": "grasp_pose",
+      "peg": [
+        0.51991,
+        0.05935,
+        0.48496
+      ],
+      "verticality": 0.9986,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 199.346,
+      "servo_pos_error_mm": 12.835,
+      "servo_rot_error_rad": 0.0199,
+      "servo_sub_iters": 4,
+      "servo_reached": false
+    },
+    {
+      "phase": "locking_grasp",
+      "peg": [
+        0.51981,
+        0.06009,
+        0.48538
+      ],
+      "verticality": 0.9989,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 200.092,
+      "weld": true,
+      "grasp_lock_shift_mm": 0.112
+    },
+    {
+      "phase": "lift",
+      "peg": [
+        0.51859,
+        0.06106,
+        0.54316
+      ],
+      "verticality": 0.9997,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 201.067,
+      "servo_pos_error_mm": 5.472,
+      "servo_rot_error_rad": 0.0094,
+      "servo_sub_iters": 3,
+      "servo_reached": false
+    },
+    {
+      "phase": "above_hole",
+      "peg": [
+        0.51996,
+        -0.13337,
+        0.48331
+      ],
+      "verticality": 0.9996,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 6.627,
+      "servo_pos_error_mm": 9.973,
+      "servo_rot_error_rad": 0.0275,
+      "servo_sub_iters": 3,
+      "servo_reached": false
+    },
+    {
+      "phase": "entry",
+      "peg": [
+        0.51794,
+        -0.1396,
+        0.48167
+      ],
+      "verticality": 0.9909,
+      "insertion_depth_mm": 0.0,
+      "xy_error_mm": 2.104,
+      "servo_pos_error_mm": 23.061,
+      "servo_rot_error_rad": 0.1743,
+      "servo_sub_iters": 3,
+      "servo_reached": false
+    },
+    {
+      "phase": "insert",
+      "peg": [
+        0.55575,
+        -0.15225,
+        0.45007
+      ],
+      "verticality": 0.9786,
+      "insertion_depth_mm": 5.134,
+      "xy_error_mm": 37.789,
+      "servo_pos_error_mm": 42.686,
+      "servo_rot_error_rad": 0.2453,
+      "servo_sub_iters": 5,
+      "servo_reached": false
+    },
+    {
+      "phase": "insert_failed_no_release",
+      "peg": [
+        0.55575,
+        -0.15225,
+        0.45007
+      ],
+      "verticality": 0.9786,
+      "insertion_depth_mm": 5.134,
+      "xy_error_mm": 37.789,
+      "weld": true,
+      "reason": "insertion depth below 15 mm / lateral error above 3 mm"
+    }
+  ],
+  "screenshot": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/docs/screenshots/m2_2/insertion.png",
+  "grasp_model": "locking-grasp abstraction (MuJoCo weld equality)",
+  "peg_qpos_written_during_rollout": false,
+  "control": "numerical IK -> 7 right-arm position actuators, task-space servo"
+}

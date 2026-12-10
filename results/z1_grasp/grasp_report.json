@@ -1,0 +1,416 @@
+{
+  "scene": "assets/scenes/z1_grasp_demo.xml",
+  "geometry": {
+    "cyl_radius_mm": 11.0,
+    "cyl_height_mm": 105.0,
+    "cyl_mass_kg": 0.1,
+    "pedestal_top_z": 0.13,
+    "pad_center_tcp": [
+      0.018,
+      0.0,
+      -0.00475
+    ],
+    "pad_face_half_mm": 13.86,
+    "jaw_opening_at_open_mm": 27.72,
+    "tool_offset_m": 0.134
+  },
+  "waypoints": {
+    "park": {
+      "pose": "model neutral (arms forward/down)",
+      "pad_min_distance_to_object_mm": 97.99,
+      "pads_clear": true
+    },
+    "lift_clear": {
+      "target": [
+        0.50137,
+        -0.17956,
+        0.3631
+      ],
+      "reached": [
+        0.28619,
+        -0.16896,
+        0.0522
+      ],
+      "error_mm": 378.25,
+      "rot_error_rad": 3.1199,
+      "iters": 40,
+      "ik_joint_margin": 0.4922
+    },
+    "over_object": {
+      "target": [
+        0.46525,
+        -0.175,
+        0.3631
+      ],
+      "reached": [
+        0.28363,
+        -0.17052,
+        0.04569
+      ],
+      "error_mm": 365.731,
+      "rot_error_rad": 2.9984,
+      "iters": 60,
+      "ik_joint_margin": 0.4422
+    },
+    "pregrasp": {
+      "target": [
+        0.46525,
+        -0.175,
+        0.27
+      ],
+      "reached": [
+        0.18208,
+        -0.23669,
+        0.06303
+      ],
+      "error_mm": 356.128,
+      "rot_error_rad": 0.5865,
+      "iters": 90,
+      "ik_joint_margin": 0.0068
+    },
+    "descend_1": {
+      "target": [
+        0.25288,
+        -0.22127,
+        0.09977
+      ],
+      "reached": [
+        0.13315,
+        -0.25407,
+        0.06538
+      ],
+      "error_mm": 128.81,
+      "rot_error_rad": 0.035,
+      "iters": 30,
+      "ik_joint_margin": 0.006
+    },
+    "descend_2": {
+      "target": [
+        0.32367,
+        -0.20585,
+        0.13651
+      ],
+      "reached": [
+        0.31941,
+        -0.22553,
+        0.12063
+      ],
+      "error_mm": 25.647,
+      "rot_error_rad": 0.0453,
+      "iters": 30,
+      "ik_joint_margin": 0.0044
+    },
+    "descend_3": {
+      "target": [
+        0.39446,
+        -0.19043,
+        0.17326
+      ],
+      "reached": [
+        0.37565,
+        -0.25714,
+        0.17443
+      ],
+      "error_mm": 69.325,
+      "rot_error_rad": 0.038,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "descend_4": {
+      "target": [
+        0.46525,
+        -0.175,
+        0.21
+      ],
+      "reached": [
+        0.26913,
+        -0.30704,
+        0.16529
+      ],
+      "error_mm": 240.617,
+      "rot_error_rad": 0.2426,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "descend": {
+      "target": [
+        0.46525,
+        -0.175,
+        0.21
+      ],
+      "reached": [
+        0.26913,
+        -0.30704,
+        0.16529
+      ],
+      "error_mm": 240.617,
+      "rot_error_rad": 0.2426,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "lift_1": {
+      "target": [
+        0.27002,
+        -0.3073,
+        0.18589
+      ],
+      "reached": [
+        0.27414,
+        -0.307,
+        0.14457
+      ],
+      "error_mm": 41.534,
+      "rot_error_rad": 0.1575,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "lift_2": {
+      "target": [
+        0.27002,
+        -0.3073,
+        0.20589
+      ],
+      "reached": [
+        0.27005,
+        -0.3073,
+        0.1423
+      ],
+      "error_mm": 63.594,
+      "rot_error_rad": 0.152,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "lift_3": {
+      "target": [
+        0.27002,
+        -0.3073,
+        0.22589
+      ],
+      "reached": [
+        0.27001,
+        -0.30729,
+        0.1425
+      ],
+      "error_mm": 83.39,
+      "rot_error_rad": 0.1531,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "lift_4": {
+      "target": [
+        0.27002,
+        -0.3073,
+        0.24589
+      ],
+      "reached": [
+        0.27001,
+        -0.30729,
+        0.14251
+      ],
+      "error_mm": 103.384,
+      "rot_error_rad": 0.1531,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "lift": {
+      "target": [
+        0.27002,
+        -0.3073,
+        0.24589
+      ],
+      "reached": [
+        0.27001,
+        -0.30729,
+        0.14251
+      ],
+      "error_mm": 103.384,
+      "rot_error_rad": 0.1531,
+      "iters": 30,
+      "ik_joint_margin": 0.0
+    },
+    "retract": {
+      "target": [
+        0.41,
+        -0.175,
+        0.303
+      ],
+      "reached": [
+        0.21144,
+        -0.2314,
+        0.08507
+      ],
+      "error_mm": 300.17,
+      "rot_error_rad": 0.3002,
+      "iters": 40,
+      "ik_joint_margin": 0.0
+    }
+  },
+  "phases": [
+    {
+      "phase": "pregrasp",
+      "tcp_z": 0.063,
+      "pad_bottom_z": 0.0172,
+      "pedestal_top_z": 0.13,
+      "object_top_z": 0.235,
+      "object_center_z": 0.1825
+    },
+    {
+      "phase": "descend",
+      "tcp": [
+        0.26913,
+        -0.30704,
+        0.16529
+      ],
+      "object_center": [
+        0.47008,
+        -0.17497,
+        0.1825
+      ],
+      "tcp_to_object_mm": [
+        -200.95,
+        -132.08,
+        -17.21
+      ],
+      "jaw": {
+        "gap_lo_y": -0.33832,
+        "gap_hi_y": -0.27632,
+        "gap_width_mm": 62.01,
+        "object_y_lo": -0.18597,
+        "object_y_hi": -0.16397,
+        "clearance_lo_mm": 152.36,
+        "clearance_hi_mm": -112.35,
+        "straddles": false,
+        "pad_bottom_z": 0.13002,
+        "pad_top_z": 0.19161,
+        "sides": [
+          "left",
+          "right"
+        ]
+      },
+      "contact_before_close": {
+        "left": 0.0,
+        "right": 0.0
+      }
+    },
+    {
+      "phase": "close",
+      "final": {
+        "q_left_cmd": -0.038,
+        "q_right_cmd": 0.038,
+        "q_left_meas": -0.03823,
+        "q_right_meas": 0.03777,
+        "force_left_n": 0.0,
+        "force_right_n": 0.0,
+        "steps": 96
+      },
+      "history_tail": [
+        {
+          "q_left_cmd": -0.03593,
+          "q_right_cmd": 0.03556,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.03633,
+          "q_right_cmd": 0.03596,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.03673,
+          "q_right_cmd": 0.03636,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.03713,
+          "q_right_cmd": 0.03676,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.03753,
+          "q_right_cmd": 0.03716,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.03793,
+          "q_right_cmd": 0.03756,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.038,
+          "q_right_cmd": 0.03796,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        },
+        {
+          "q_left_cmd": -0.038,
+          "q_right_cmd": 0.038,
+          "force_left_n": 0.0,
+          "force_right_n": 0.0
+        }
+      ]
+    },
+    {
+      "phase": "lift_hold",
+      "lift_mm": 0.0,
+      "hold_seconds": 3.0,
+      "hold_max_drift_mm": 0.0,
+      "hold_min_pad_force_n": 0.0
+    },
+    {
+      "phase": "release",
+      "object_z_at_release": 0.1825,
+      "object_z_final": 0.1825,
+      "fell_mm": -0.0,
+      "landed_mm_from_rest": 0.004,
+      "final_vel": 0.00155
+    }
+  ],
+  "object_at_rest": {
+    "z": 0.1825,
+    "expected_z": 0.1825,
+    "error_mm": 0.004,
+    "on_pedestal": true
+  },
+  "targets": {
+    "home": [
+      0.41,
+      -0.175,
+      0.303
+    ],
+    "pregrasp": [
+      0.4653,
+      -0.175,
+      0.27
+    ],
+    "grasp": [
+      0.4653,
+      -0.175,
+      0.21
+    ]
+  },
+  "checks": {
+    "arm_pads_clear_of_object_at_start": true,
+    "object_on_pedestal_before_grasp": true,
+    "tcp_above_object_at_pregrasp": false,
+    "pads_clear_of_pedestal_at_pregrasp": false,
+    "tcp_reached_grasp_pose_<3mm": false,
+    "both_pads_straddle_object": false,
+    "pad_clearance_>=1mm_each_side": false,
+    "both_pads_in_contact": false,
+    "object_lifted_>=50mm": false,
+    "held_3s_drift_<=3mm": true,
+    "release_object_fell_>=40mm": false,
+    "release_object_landed": true,
+    "no_equality_constraint": true,
+    "no_mocap": true,
+    "no_object_qpos_written": true
+  },
+  "success": false,
+  "sim_time_s": 38.16,
+  "n_steps": 1108
+}

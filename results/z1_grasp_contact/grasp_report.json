@@ -1,0 +1,133 @@
+{
+  "mode": "contact-grasp verification (arm starts from the neutral pose)",
+  "object_at_rest": {
+    "pos": [
+      0.47,
+      -0.175,
+      0.117
+    ],
+    "z": 0.117,
+    "expected": 0.117
+  },
+  "waypoints": {
+    "grasp": {
+      "target": [
+        0.46525,
+        -0.175,
+        0.2
+      ],
+      "reached": [
+        0.33461,
+        -0.27077,
+        0.16419
+      ],
+      "error_mm": 165.893,
+      "rot_error_rad": 0.0731,
+      "iters": 120,
+      "ik_joint_margin": 0.0
+    }
+  },
+  "jaw_at_grasp": {
+    "straddles": false,
+    "gap_width_mm": null,
+    "reason": "no pad verts in object band",
+    "pad_bottom_z": 0.10186,
+    "pad_top_z": 0.18509
+  },
+  "object_after_approach": [
+    -0.42491,
+    -0.87449,
+    0.01092
+  ],
+  "contact_before_close": {
+    "left": 0.0,
+    "right": 0.0
+  },
+  "close": {
+    "q_left_cmd": -0.038,
+    "q_right_cmd": 0.038,
+    "q_left_meas": -0.03807,
+    "q_right_meas": 0.03793,
+    "force_left_n": 0.0,
+    "force_right_n": 0.0,
+    "steps": 96
+  },
+  "close_history_tail": [
+    {
+      "q_left_cmd": -0.03569,
+      "q_right_cmd": 0.03558,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.03609,
+      "q_right_cmd": 0.03598,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.03649,
+      "q_right_cmd": 0.03638,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.03689,
+      "q_right_cmd": 0.03678,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.03729,
+      "q_right_cmd": 0.03718,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.03769,
+      "q_right_cmd": 0.03758,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.038,
+      "q_right_cmd": 0.03798,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    },
+    {
+      "q_left_cmd": -0.038,
+      "q_right_cmd": 0.038,
+      "force_left_n": 0.0,
+      "force_right_n": 0.0
+    }
+  ],
+  "lift_hold": {
+    "z_before": 0.01092,
+    "z_after": 0.01092,
+    "lift_mm": 0.0,
+    "hold_seconds": 3.0,
+    "hold_max_drift_mm": 0.0,
+    "hold_min_pad_force_n": 0.0
+  },
+  "release": {
+    "z_at_release": 0.01092,
+    "z_final": 0.01092,
+    "fell_mm": 0.0,
+    "landed_mm_from_rest": 106.078,
+    "final_vel": 16.34321
+  },
+  "checks": {
+    "object_on_pedestal_at_start": false,
+    "tcp_reached_grasp_pose_<3mm": false,
+    "pads_straddle_object": false,
+    "both_pads_in_contact": false,
+    "object_lifted_>=50mm": false,
+    "held_3s_drift_<=3mm": true,
+    "release_fell_>=40mm": false,
+    "no_equality": true,
+    "no_mocap": true,
+    "no_object_qpos_written": true
+  },
+  "success": false
+}
