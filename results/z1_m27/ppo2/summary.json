@@ -1,0 +1,103 @@
+{
+ "student": "results/z1_m27/frozen/student_dagger_r3_frozen.pt",
+ "residual_std": [
+  0.11831730604171753,
+  0.0861593559384346,
+  0.09341082721948624,
+  0.05000000074505806,
+  0.05000000074505806,
+  0.05000000074505806,
+  0.22335563600063324
+ ],
+ "log_std_init": [
+  -2.134399890899658,
+  -2.4516000747680664,
+  -2.370699882507324,
+  -2.995699882507324,
+  -2.995699882507324,
+  -2.995699882507324,
+  -1.4989999532699585
+ ],
+ "kl_coef": 1.0,
+ "chunk_steps": 2048,
+ "chunks_run": 8,
+ "before": 7,
+ "best": {
+  "success": 8,
+  "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_m27/ppo2/ppo2_chunk02.zip",
+  "chunk": 2
+ },
+ "history": [
+  {
+   "chunk": 0,
+   "env_steps": 0,
+   "pose_dr_success": 7,
+   "episodes": 8
+  },
+  {
+   "chunk": 1,
+   "env_steps": 2048,
+   "pose_dr_success": 7,
+   "episodes": 8,
+   "settle": 7,
+   "lowering": 8
+  },
+  {
+   "chunk": 2,
+   "env_steps": 4096,
+   "pose_dr_success": 8,
+   "episodes": 8,
+   "settle": 8,
+   "lowering": 8
+  },
+  {
+   "chunk": 3,
+   "env_steps": 6144,
+   "pose_dr_success": 7,
+   "episodes": 8,
+   "settle": 7,
+   "lowering": 8
+  },
+  {
+   "chunk": 4,
+   "env_steps": 8192,
+   "pose_dr_success": 4,
+   "episodes": 8,
+   "settle": 4,
+   "lowering": 5
+  },
+  {
+   "chunk": 5,
+   "env_steps": 10240,
+   "pose_dr_success": 6,
+   "episodes": 8,
+   "settle": 7,
+   "lowering": 8
+  },
+  {
+   "chunk": 6,
+   "env_steps": 12288,
+   "pose_dr_success": 5,
+   "episodes": 8,
+   "settle": 5,
+   "lowering": 8
+  },
+  {
+   "chunk": 7,
+   "env_steps": 14336,
+   "pose_dr_success": 7,
+   "episodes": 8,
+   "settle": 7,
+   "lowering": 8
+  },
+  {
+   "chunk": 8,
+   "env_steps": 16384,
+   "pose_dr_success": 8,
+   "episodes": 8,
+   "settle": 8,
+   "lowering": 8
+  }
+ ],
+ "restored_baseline": false
+}

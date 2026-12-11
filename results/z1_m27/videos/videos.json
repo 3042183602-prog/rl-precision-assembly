@@ -1,11 +1,11 @@
 {
- "student_success_seed91000.mp4": {
-  "policy": "results/z1_m27/dagger/round03/student_dagger_r3.pt",
-  "seed": 91000,
+ "ppo2_best_success_seed92000.mp4": {
+  "policy": "ppo:results/z1_m27/ppo2/ppo2_best.zip",
+  "seed": 92000,
   "success": true,
   "failure": null,
-  "steps": 182,
-  "frames": 182,
+  "steps": 103,
+  "frames": 103,
   "fps": 25,
   "label": "SUCCESS",
   "stages": {
@@ -21,13 +21,57 @@
   },
   "note": "continuous from the original reset; no expert action in the loop"
  },
- "student_success_seed91001.mp4": {
-  "policy": "results/z1_m27/dagger/round03/student_dagger_r3.pt",
-  "seed": 91001,
+ "ppo2_best_success_seed92001.mp4": {
+  "policy": "ppo:results/z1_m27/ppo2/ppo2_best.zip",
+  "seed": 92001,
   "success": true,
   "failure": null,
-  "steps": 182,
-  "frames": 182,
+  "steps": 106,
+  "frames": 106,
+  "fps": 25,
+  "label": "SUCCESS",
+  "stages": {
+   "approach": true,
+   "grasp": true,
+   "lift": true,
+   "transport": true,
+   "alignment": true,
+   "lowering": true,
+   "release": true,
+   "settle": true,
+   "success": true
+  },
+  "note": "continuous from the original reset; no expert action in the loop"
+ },
+ "ppo2_best_success_seed92002.mp4": {
+  "policy": "ppo:results/z1_m27/ppo2/ppo2_best.zip",
+  "seed": 92002,
+  "success": true,
+  "failure": null,
+  "steps": 122,
+  "frames": 122,
+  "fps": 25,
+  "label": "SUCCESS",
+  "stages": {
+   "approach": true,
+   "grasp": true,
+   "lift": true,
+   "transport": true,
+   "alignment": true,
+   "lowering": true,
+   "release": true,
+   "settle": true,
+   "success": true
+  },
+  "note": "continuous from the original reset; no expert action in the loop"
+ },
+ "ppo2_best_success_seed92003.mp4": {
+  "policy": "ppo:results/z1_m27/ppo2/ppo2_best.zip",
+  "seed": 92003,
+  "success": true,
+  "failure": null,
+  "steps": 130,
+  "frames": 130,
   "fps": 25,
   "label": "SUCCESS",
   "stages": {

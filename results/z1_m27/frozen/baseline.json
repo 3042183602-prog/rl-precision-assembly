@@ -1,0 +1,8 @@
+{
+ "checkpoint": "results/z1_m27/frozen/student_dagger_r3_frozen.pt",
+ "nominal": 30,
+ "pose_dr": 23,
+ "episodes": 30,
+ "eval_seeds": "91000-91029",
+ "note": "frozen baseline: must not be modified by any later round"
+}

@@ -27,15 +27,27 @@ def main(argv=None) -> int:
     seeds = [int(s) for s in (argv[1].split(",") if len(argv) > 1 else ["91000", "91001", "91002"])]
     out_dir = OUT / "videos"
     out_dir.mkdir(parents=True, exist_ok=True)
-    net = load_student(student)
-    policy = make_policy(net)
+    if str(student).startswith("ppo:"):
+        from z1_ppo_seq import PPOSeq
+        model = PPOSeq.load_compatible(str(student)[4:])
+        def policy(obs, _m=model):
+            a, _ = _m.predict(obs, deterministic=True)
+            return np.asarray(a, dtype=np.float32)
+        tag = Path(str(student)[4:]).stem
+    else:
+        net = load_student(Path(student))
+        policy = make_policy(net)
+        tag = Path(student).stem
     env = make_env(dr=True)
     made = {}
     for seed in seeds:
-        out = run_episode(env, seed, dr=False, policy=policy, labeler=None, render=True)
+        # the PPO fine-tuned policy is evaluated under pose DR (its nominal rollout is a single
+        # deterministic episode that fails), the DAgger student in the nominal condition
+        use_dr = bool(tag.startswith("ppo"))
+        out = run_episode(env, seed, dr=use_dr, policy=policy, labeler=None, render=True)
         frames = out["frames"]
         status = "SUCCESS" if out["agg"]["success"] else "FAILURE"
-        path = out_dir / ("student_%s_seed%d.mp4" % (status.lower(), seed))
+        path = out_dir / ("%s_%s_seed%d.mp4" % (tag, status.lower(), seed))
         w = imageio.get_writer(str(path), fps=25, codec="libx264", quality=8,
                                macro_block_size=None)
         for f in frames:

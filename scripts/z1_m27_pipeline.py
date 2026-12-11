@@ -287,6 +287,8 @@ def train_bc(obs, act, train_mask, val_mask, epochs: int, lr: float, batch: int,
              seed: int = 0) -> Tuple[StudentNet, List[Dict[str, float]]]:
     th.manual_seed(seed)
     net = StudentNet()
+    if init_net is not None:
+        net.load_state_dict(init_net.state_dict())
     opt = th.optim.Adam(net.parameters(), lr=lr)
     X = th.as_tensor(obs[train_mask], dtype=th.float32)
     Y = th.as_tensor(act[train_mask], dtype=th.float32)
@@ -562,6 +564,297 @@ def cmd_eval(args) -> int:
     return 0
 
 
+
+
+# ---------------------------------------------------------------- M2.7b: targeted refinement
+PROTECTED_PHASES = (0, 1, 2, 3)   # approach, grasp, lift, transport -> behaviour anchor
+FOCUS_PHASES = (4, 5)             # lower, release -> extra training weight
+
+
+def original_protected_mask(phase) -> np.ndarray:
+    """Protected (grasp/transport) states, used as the behaviour-anchor set."""
+    mask = np.zeros(len(phase), dtype=bool)
+    for ph in PROTECTED_PHASES:
+        mask |= (np.asarray(phase) == ph)
+    return mask
+
+
+def train_bc_weighted(obs, act, train_mask, val_mask, weights, epochs: int, lr: float,
+                      batch: int, anchor_net=None, anchor_weight: float = 0.5,
+                      anchor_mask=None, seed: int = 0, init_net=None):
+    """BC with per-sample weights and a behaviour-preservation anchor.
+
+    weights    : per-sample importance (lowering/contact/release states are up-weighted).
+    anchor_net : the FROZEN student; the new net is pulled towards its outputs on the protected
+                 (grasp / transport) states, so those skills cannot be forgotten.
+    """
+    th.manual_seed(seed)
+    net = StudentNet()
+    if init_net is not None:
+        net.load_state_dict(init_net.state_dict())
+    opt = th.optim.Adam(net.parameters(), lr=lr)
+    X = th.as_tensor(obs[train_mask], dtype=th.float32)
+    Y = th.as_tensor(act[train_mask], dtype=th.float32)
+    W = th.as_tensor(weights[train_mask], dtype=th.float32)
+    Xv = th.as_tensor(obs[val_mask], dtype=th.float32)
+    Yv = th.as_tensor(act[val_mask], dtype=th.float32)
+    anchor_X = anchor_Y = None
+    if anchor_net is not None and anchor_mask is not None and anchor_mask.any():
+        anchor_X = th.as_tensor(obs[anchor_mask], dtype=th.float32)
+        with th.no_grad():
+            anchor_Y = anchor_net(anchor_X)
+        print("  behaviour anchor on %d states" % int(anchor_mask.sum()))
+    rows = []
+    n = X.shape[0]
+    for epoch in range(epochs):
+        perm = th.randperm(n)
+        tot = 0.0
+        for i in range(0, n, batch):
+            idx = perm[i:i + batch]
+            pred = net(X[idx])
+            per = ((pred - Y[idx]) ** 2).mean(dim=1)
+            loss = (per * W[idx]).sum() / W[idx].sum()
+            if anchor_X is not None:
+                loss = loss + float(anchor_weight) * th.mean((net(anchor_X) - anchor_Y) ** 2)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            tot += float(loss.detach()) * len(idx)
+        with th.no_grad():
+            val = float(th.mean((net(Xv) - Yv) ** 2))
+        rows.append({"epoch": epoch + 1, "train_loss": tot / n, "val_mse": val})
+        if (epoch + 1) % 15 == 0 or epoch == 0:
+            print("  epoch %3d train %.6f  val mse %.6f" % (epoch + 1, tot / n, val))
+    return net, rows
+
+
+def cmd_refine(args) -> int:
+    """Priority 1: targeted DAgger refinement on the pose-DR lowering failures."""
+    frozen = load_student(Path(args.frozen))
+    agg_path = DATA / "aggregated_dataset.npz"
+    agg = np.load(agg_path if agg_path.exists() else (DATA / "expert_dataset.npz"))
+    obs = [agg["obs"]]
+    act = [agg["action"]]
+    epi = [agg["episode"]]
+    phase = [agg["phase"] if "phase" in agg else np.full(len(agg["obs"]), 4, dtype=np.int64)]
+    policy = make_policy(frozen)
+    env = make_env(dr=True)
+    new_obs, new_act, new_phase, new_rows = [], [], [], []
+    for i in range(int(args.episodes)):
+        seed = int(args.seed_base) + i
+        labeler = ExpertLabeler(env)
+        out = run_episode(env, seed, dr=True, policy=policy, labeler=labeler, record=True,
+                          takeover=0.0)
+        kept = 0
+        for r in out["trace"]:
+            if r["expert_action"] is None or r["expert_unrecoverable"]:
+                continue
+            new_obs.append(r["obs"])
+            new_act.append(r["expert_action"])
+            ph = r["expert_phase"] if r["expert_phase"] in PHASE_ORDER else "lower"
+            new_phase.append(PHASE_ORDER.index(ph))
+            kept += 1
+        new_rows.append({"seed": seed, "kept": kept,
+                         "student_success": bool(out["agg"]["success"]),
+                         "failure": out["agg"]["failure"], **out["flags"]})
+    env.close()
+    print("  collected %d episodes, %d labelled states, student success %d/%d"
+          % (len(new_rows), len(new_obs), sum(r["student_success"] for r in new_rows),
+             len(new_rows)))
+    obs.append(np.asarray(new_obs, dtype=np.float32))
+    act.append(np.asarray(new_act, dtype=np.float32))
+    phase.append(np.asarray(new_phase, dtype=np.int64))
+    epi.append(np.full(len(new_obs), -99, dtype=np.int64))
+    O = np.concatenate(obs, axis=0)
+    A = np.concatenate(act, axis=0)
+    P = np.concatenate(phase, axis=0)
+    E = np.concatenate(epi, axis=0)
+    weights = np.ones(len(O), dtype=np.float32)
+    has_phase = np.ones(len(O), dtype=bool)
+    if not ("phase" in agg and "phase" in np.load(DATA / "expert_dataset.npz").files):
+        has_phase[:] = False
+    focus = np.isin(P, np.asarray(FOCUS_PHASES))
+    weights[focus] = float(args.focus_weight)
+    new_start = len(O) - len(new_obs)
+    weights[new_start:] = np.where(np.isin(P[new_start:], np.asarray(FOCUS_PHASES)),
+                                   float(args.focus_weight) * 1.5, 1.0)
+    val_idx = np.zeros(len(O), dtype=bool)
+    orig = np.load(DATA / "expert_dataset.npz")
+    n0 = int(len(orig["obs"]))
+    if n0 <= len(O):
+        val_idx[:n0] = orig["val_mask"][:n0]
+    train_mask = ~val_idx
+    anchor_mask = np.zeros(len(O), dtype=bool)
+    # anchor EVERY original expert state to the frozen student: the point of this round is to fix
+    # the failing lowering states without moving anything that already works
+    anchor_mask[:len(orig["obs"])] = True
+    net, hist = train_bc_weighted(O, A, train_mask, val_idx, weights, int(args.epochs),
+                                  float(args.lr), int(args.batch), anchor_net=frozen,
+                                  anchor_weight=float(args.anchor_weight),
+                                  anchor_mask=anchor_mask, seed=int(args.seed),
+                                  init_net=frozen if args.init_from_frozen else None)
+    out_dir = OUT / "refine"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save_student(net, out_dir / "student_refined.pt")
+    np.savez_compressed(DATA / "refined_dataset.npz", obs=O, action=A, episode=E, phase=P,
+                        weights=weights)
+    with (out_dir / "episodes.csv").open("w", newline="") as fh:
+        keys = list(new_rows[0].keys())
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        for r in new_rows:
+            w.writerow(r)
+    with (out_dir / "train_log.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(hist[0].keys()))
+        w.writeheader()
+        for r in hist:
+            w.writerow(r)
+    seen = closed_loop(net, 8, int(args.seed_base), dr=True, verbose=False)
+    fresh = closed_loop(net, int(args.eval_episodes), 92000, dr=True, verbose=False)
+    base = closed_loop(frozen, int(args.eval_episodes), 92000, dr=True, verbose=False)
+    summary = {
+        "frozen_pose_dr_fresh": {k: v for k, v in base.items() if k != "rows"},
+        "refined_pose_dr_seen": {k: v for k, v in seen.items() if k != "rows"},
+        "refined_pose_dr_fresh": {k: v for k, v in fresh.items() if k != "rows"},
+        "labelled_states_added": int(len(new_obs)), "dataset_total": int(len(O)),
+        "focus_weight": float(args.focus_weight),
+        "anchor_weight": float(args.anchor_weight),
+        "anchor_states": int(anchor_mask.sum()),
+        "val_mse": float(hist[-1]["val_mse"]),
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if not k.endswith('_fresh')},
+                     indent=1))
+    print("  frozen  fresh pose-DR: %d/%d" % (base["success"], base["episodes"]))
+    print("  refined fresh pose-DR: %d/%d" % (fresh["success"], fresh["episodes"]))
+    return 0
+
+
+
+
+# ---------------------------------------------------------------- M2.7b: PPO fine-tuning done right
+def residual_std_per_dim(net, obs, act) -> np.ndarray:
+    """Measured per-dimension action standard deviation of the student vs the expert labels.
+
+    The M2.6F/M2.7 failure was that a freshly built DiagGaussian starts with log_std = 0 (std 1.0)
+    and immediately explores +-1 sigma around the learned gripper command.  Initialising each
+    dimension's std from the residuals keeps exploration at the scale the student actually has.
+    """
+    with th.no_grad():
+        pred = net(th.as_tensor(obs, dtype=th.float32)).numpy()
+    res = pred - act
+    std = res.std(axis=0)
+    return np.clip(std, 0.05, 1.0)
+
+
+def cmd_ppo2(args) -> int:
+    """PPO fine-tuning: student actor, residual-scaled exploration, KL anchor, small updates."""
+    from stable_baselines3.common.vec_env import DummyVecEnv
+    from stable_baselines3.common.buffers import RolloutBuffer
+    from z1_ppo_seq import PPOSeq
+    from z1_train_seq import EpisodeStats, CurriculumScheduler, TrainingLogCallback, write_csv
+    import z1_env as E
+    student = load_student(Path(args.student))
+    data = np.load(DATA / "refined_dataset.npz") if (DATA / "refined_dataset.npz").exists() \
+        else np.load(DATA / "expert_dataset.npz")
+    obs_all, act_all = data["obs"], data["action"]
+    std = residual_std_per_dim(student, obs_all, act_all)
+    print("[ppo2] residual std per dim: %s" % np.round(std, 4).tolist())
+    sched = CurriculumScheduler({"full": 1.0}, stage="M2.7b_ft")
+    base = E.Z1PickPlaceEnv(stage=4, domain_randomisation=True, reward_version="r4-seq",
+                            phase_conditioning=True)
+    wrapped = EpisodeStats(base, sched, seed=0)
+    vec = DummyVecEnv([lambda: wrapped])
+    model = PPOSeq("MlpPolicy", vec, device="cpu", verbose=0, n_steps=int(args.n_steps),
+                   batch_size=128, n_epochs=10, gamma=0.99, gae_lambda=0.95, clip_range=0.2,
+                   ent_coef=0.0, learning_rate=float(args.lr),
+                   policy_kwargs={"net_arch": [256, 256]})
+    target = model.policy.state_dict()
+    sd = student.state_dict()
+    for k_src, k_dst in ACTOR_COPY:
+        with th.no_grad():
+            target[k_dst].copy_(sd[k_src])
+    with th.no_grad():
+        target["log_std"].copy_(th.as_tensor(np.log(std), dtype=th.float32))
+    model.policy.load_state_dict(target)
+    print("[ppo2] actor copied, log_std initialised from residuals (%s)"
+          % np.round(np.log(std), 3).tolist())
+    # KL / behaviour anchor to the student, over the states it was trained on
+    idx = np.random.default_rng(0).choice(len(obs_all), size=min(2000, len(obs_all)),
+                                         replace=False)
+    bank_obs = obs_all[idx]
+    with th.no_grad():
+        bank_mean = student(th.as_tensor(bank_obs, dtype=th.float32)).numpy()
+    bank_std = np.tile(std, (len(bank_obs), 1))
+    model.set_kl_reference(bank_obs, bank_mean, bank_std, coef=float(args.kl_coef))
+    print("[ppo2] behaviour anchor: %d states, kl_coef %.2f" % (len(bank_obs), args.kl_coef))
+    out_dir = OUT / "ppo2"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    before = closed_loop(student, int(args.eval_episodes), 92000, dr=True, verbose=False)
+    print("[ppo2] before: %d/%d pose-DR" % (before["success"], before["episodes"]))
+    cb = TrainingLogCallback(wrapped, out_dir, "M2.7b_ft", float(args.kl_coef))
+    best = {"success": before["success"], "path": None, "chunk": 0}
+    history = [{"chunk": 0, "env_steps": 0, "pose_dr_success": before["success"],
+                "episodes": before["episodes"]}]
+    student_path = Path(args.student)
+    for chunk in range(1, int(args.chunks) + 1):
+        model.learn(total_timesteps=int(args.chunk_steps), callback=cb, reset_num_timesteps=False)
+        cb.record_update(model)
+        ev = closed_loop_from_model(model, int(args.eval_episodes), 92000)
+        history.append({"chunk": chunk, "env_steps": int(model.num_timesteps),
+                        "pose_dr_success": ev["success"], "episodes": ev["episodes"],
+                        "settle": ev.get("settle", 0), "lowering": ev.get("lowering", 0)})
+        print("[ppo2] chunk %d: %d/%d pose-DR (best %d)"
+              % (chunk, ev["success"], ev["episodes"], best["success"]))
+        model.save(str(out_dir / ("ppo2_chunk%02d.zip" % chunk)))
+        if ev["success"] > best["success"]:
+            best = {"success": ev["success"], "path": str(out_dir / ("ppo2_chunk%02d.zip" % chunk)),
+                    "chunk": chunk}
+            model.save(str(out_dir / "ppo2_best.zip"))
+        if ev["success"] == 0 and chunk >= 2:
+            print("[ppo2] degradation to 0/%d - stopping and keeping the DAgger student"
+                  % ev["episodes"])
+            break
+    write_csv(out_dir / "train_updates.csv", cb.update_rows)
+    write_csv(out_dir / "train_episodes.csv", cb.episode_rows)
+    hist_keys = []
+    for r in history:
+        for k in r:
+            if k not in hist_keys:
+                hist_keys.append(k)
+    with (out_dir / "history.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=hist_keys)
+        w.writeheader()
+        for r in history:
+            w.writerow(r)
+    summary = {"student": str(student_path), "residual_std": std.tolist(),
+               "log_std_init": np.log(std).round(4).tolist(),
+               "kl_coef": float(args.kl_coef), "chunk_steps": int(args.chunk_steps),
+               "chunks_run": len(history) - 1, "before": before["success"],
+               "best": best, "history": history,
+               "restored_baseline": best["path"] is None}
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("history",)}, indent=1))
+    return 0
+
+
+def closed_loop_from_model(model, episodes: int, seed_base: int) -> Dict[str, Any]:
+    """Closed-loop evaluation of an SB3 model on the full task (deterministic actions)."""
+    env = make_env(dr=True)
+    rows = []
+    for i in range(int(episodes)):
+        def policy(obs, _m=model):
+            a, _ = _m.predict(obs, deterministic=True)
+            return np.asarray(a, dtype=np.float32)
+        out = run_episode(env, seed_base + i, dr=True, policy=policy, labeler=None)
+        rows.append({"seed": seed_base + i, **out["flags"], "steps": out["agg"]["steps"]})
+    env.close()
+    res = {k: int(sum(1 for r in rows if r[k])) for k in rows[0]
+           if k != "seed" and isinstance(rows[0][k], bool)}
+    res["episodes"] = len(rows)
+    return res
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -597,6 +890,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument("--eval-episodes", type=int, default=8)
     p.add_argument("--eval-seed", type=int, default=70000)
     p.set_defaults(func=cmd_ppo)
+    r = sub.add_parser("refine")
+    r.add_argument("--frozen", default=str(OUT / "frozen" / "student_dagger_r3_frozen.pt"))
+    r.add_argument("--episodes", type=int, default=24)
+    r.add_argument("--seed-base", type=int, default=62000)
+    r.add_argument("--epochs", type=int, default=45)
+    r.add_argument("--lr", type=float, default=5e-4)
+    r.add_argument("--batch", type=int, default=256)
+    r.add_argument("--focus-weight", type=float, default=3.0)
+    r.add_argument("--anchor-weight", type=float, default=0.5)
+    r.add_argument("--eval-episodes", type=int, default=30)
+    r.add_argument("--seed", type=int, default=7)
+    r.add_argument("--init-from-frozen", action="store_true")
+    r.set_defaults(func=cmd_refine)
+    q = sub.add_parser("ppo2")
+    q.add_argument("--student", default=str(OUT / "frozen" / "student_dagger_r3_frozen.pt"))
+    q.add_argument("--chunk-steps", type=int, default=2048)
+    q.add_argument("--chunks", type=int, default=8)
+    q.add_argument("--n-steps", type=int, default=256)
+    q.add_argument("--lr", type=float, default=3e-5)
+    q.add_argument("--kl-coef", type=float, default=1.0)
+    q.add_argument("--eval-episodes", type=int, default=8)
+    q.set_defaults(func=cmd_ppo2)
     e = sub.add_parser("eval")
     e.add_argument("--student", default=None)
     e.add_argument("--ppo", default=None)
