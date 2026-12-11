@@ -1,0 +1,50 @@
+{
+ "episodes": 100,
+ "steps": 12118,
+ "success_rate_of_collection": 1.0,
+ "episodes_by_split": {
+  "train": 80,
+  "val": 10,
+  "test": 10
+ },
+ "steps_by_split": {
+  "train": 9570,
+  "val": 1282,
+  "test": 1266
+ },
+ "phase_step_counts": {
+  "approach": 1600,
+  "grasp": 2477,
+  "lift": 1317,
+  "transport": 1791,
+  "lower": 1088,
+  "release": 300,
+  "hold": 3545
+ },
+ "action_range": {
+  "min": -1.0,
+  "max": 1.0,
+  "per_dim_min": [
+   -0.9373000264167786,
+   -1.0,
+   -1.0,
+   0.0,
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "per_dim_max": [
+   1.0,
+   0.015799999237060547,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "consecutive_action_delta_mean": 0.11618238687515259,
+ "obs_dim": 46,
+ "aligned_samples": 12118,
+ "wall_seconds": 16.97087788581848
+}

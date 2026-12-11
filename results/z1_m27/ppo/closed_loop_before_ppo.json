@@ -1,0 +1,13 @@
+{
+ "approach": 8,
+ "grasp": 8,
+ "lift": 8,
+ "transport": 8,
+ "alignment": 8,
+ "lowering": 8,
+ "release": 8,
+ "settle": 8,
+ "success": 8,
+ "episodes": 8,
+ "success_rate": 1.0
+}

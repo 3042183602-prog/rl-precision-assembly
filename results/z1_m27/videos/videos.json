@@ -1,0 +1,46 @@
+{
+ "student_success_seed91000.mp4": {
+  "policy": "results/z1_m27/dagger/round03/student_dagger_r3.pt",
+  "seed": 91000,
+  "success": true,
+  "failure": null,
+  "steps": 182,
+  "frames": 182,
+  "fps": 25,
+  "label": "SUCCESS",
+  "stages": {
+   "approach": true,
+   "grasp": true,
+   "lift": true,
+   "transport": true,
+   "alignment": true,
+   "lowering": true,
+   "release": true,
+   "settle": true,
+   "success": true
+  },
+  "note": "continuous from the original reset; no expert action in the loop"
+ },
+ "student_success_seed91001.mp4": {
+  "policy": "results/z1_m27/dagger/round03/student_dagger_r3.pt",
+  "seed": 91001,
+  "success": true,
+  "failure": null,
+  "steps": 182,
+  "frames": 182,
+  "fps": 25,
+  "label": "SUCCESS",
+  "stages": {
+   "approach": true,
+   "grasp": true,
+   "lift": true,
+   "transport": true,
+   "alignment": true,
+   "lowering": true,
+   "release": true,
+   "settle": true,
+   "success": true
+  },
+  "note": "continuous from the original reset; no expert action in the loop"
+ }
+}

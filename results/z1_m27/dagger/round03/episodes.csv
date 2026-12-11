@@ -1,0 +1,13 @@
+seed,kept,success_student,failure,approach,grasp,lift,transport,alignment,lowering,release,settle,success
+60000,72,False,object_knocked_off_pedestal,True,True,True,True,False,False,True,False,False
+60001,70,False,object_knocked_off_pedestal,True,True,True,True,False,False,True,False,False
+60002,60,False,object_knocked_off_pedestal,True,True,False,False,False,False,True,False,False
+60003,65,False,object_knocked_off_pedestal,True,True,False,True,False,False,True,False,False
+60004,67,False,object_knocked_off_pedestal,True,True,True,True,False,False,True,False,False
+60005,135,True,,True,True,True,True,True,True,True,True,True
+60006,78,False,object_knocked_off_pedestal,True,True,False,False,False,False,True,False,False
+60007,89,False,object_knocked_off_pedestal,True,True,True,True,True,True,True,False,False
+60008,69,False,object_knocked_off_pedestal,True,True,True,True,False,False,True,False,False
+60009,66,False,object_knocked_off_pedestal,True,True,False,False,False,False,True,False,False
+60010,206,False,object_knocked_off_pedestal,True,True,True,True,True,True,True,True,False
+60011,55,False,object_knocked_off_pedestal,True,True,False,False,False,False,True,False,False

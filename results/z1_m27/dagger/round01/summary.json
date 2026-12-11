@@ -1,0 +1,22 @@
+{
+ "round": 1,
+ "takeover": 0.6,
+ "student_episodes": 12,
+ "student_success_rate_before_training": 0.75,
+ "labelled_states_added": 1496,
+ "dataset_states_total": 13614,
+ "val_rmse": 0.11251896443395572,
+ "closed_loop_after_round": {
+  "approach": 8,
+  "grasp": 8,
+  "lift": 8,
+  "transport": 8,
+  "alignment": 8,
+  "lowering": 8,
+  "release": 8,
+  "settle": 3,
+  "success": 1,
+  "episodes": 8,
+  "success_rate": 0.125
+ }
+}

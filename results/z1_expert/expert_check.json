@@ -1,0 +1,58 @@
+{
+ "action_interface": {
+  "action_dim": 7,
+  "action_low": -1.0,
+  "action_high": 1.0,
+  "pos_step_m_per_unit": 0.01,
+  "goal_tol_xy_m": 0.03,
+  "gripper_mapping": "u_close = (1 - a[6]) / 2  (a[6] = -1 closed, +1 open)",
+  "control_dt_s": 0.04,
+  "ema_or_filter": "none in the env; the finger target is rate-limited to FINGER_RATE_RAD per control step",
+  "action_clipping": "env clips the gripper closure to [0, 1] and the commanded TCP to the workspace box + 20 mm lead clamp; the policy's action itself is not clipped by the env",
+  "positive_unit_action_response": {
+   "+x": {
+    "delta_m": [
+     0.0043,
+     -0.0014,
+     -0.0088
+    ],
+    "mm_along_dim": 4.27
+   },
+   "+y": {
+    "delta_m": [
+     -0.0001,
+     0.004,
+     -0.0055
+    ],
+    "mm_along_dim": 3.97
+   },
+   "+z": {
+    "delta_m": [
+     -0.0008,
+     -0.0,
+     0.0015
+    ],
+    "mm_along_dim": 1.47
+   }
+  },
+  "jaw_opening_mm_after_12_steps": {
+   "closed": -3.7,
+   "open": 76.28
+  },
+  "gripper_direction_ok": true
+ },
+ "episodes": {
+  "nominal": {
+   "successes": 30,
+   "episodes": 30,
+   "steps_mean": 153.0,
+   "failures": []
+  },
+  "pose_dr": {
+   "successes": 30,
+   "episodes": 30,
+   "steps_mean": 130.5,
+   "failures": []
+  }
+ }
+}

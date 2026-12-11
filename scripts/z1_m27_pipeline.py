@@ -1,0 +1,611 @@
+#!/usr/bin/env python
+"""M2.7 pipeline: expert dataset -> behaviour cloning -> DAgger -> PPO fine-tuning -> evaluation.
+
+Subcommands (each writes its own artifacts under results/z1_m27/):
+
+  dataset  collect successful expert episodes from the FROZEN expert labeler (env.step only)
+  bc       train the student MLP on the dataset and evaluate it in CLOSED LOOP per phase
+  dagger   aggregate student-visited states labelled by the expert, retrain, evaluate
+  ppo      PPO fine-tuning initialised from the student actor (critic re-initialised)
+  eval     formal N-episode evaluation of a checkpoint on the full task
+
+The expert is scripts/z1_expert.py::ExpertLabeler (verified 30/30 nominal and pose-DR).  The student
+only ever sees the deployed 46-D observation; the expert's targets are NOT in the observation.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+os.environ.setdefault("MUJOCO_GL", "egl")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import torch as th  # noqa: E402
+from torch import nn  # noqa: E402
+
+from z1_env import ACTION_DIM, GOAL_TOL_XY_M, GOAL_TOL_Z_M, OBS_DIM_SEQ, Z1PickPlaceEnv  # noqa: E402
+from z1_expert import ExpertLabeler  # noqa: E402
+
+OUT = ROOT / "results" / "z1_m27"
+DATA = OUT / "dataset"
+PHASE_ORDER = ("approach", "grasp", "lift", "transport", "lower", "release", "hold", "lost")
+
+
+# --------------------------------------------------------------------------- env helpers
+def make_env(dr: bool = True) -> Z1PickPlaceEnv:
+    return Z1PickPlaceEnv(stage=4, domain_randomisation=dr, reward_version="r4-seq",
+                          phase_conditioning=True)
+
+
+def phase_flags(env: Z1PickPlaceEnv, trace: Dict[str, Any]) -> Dict[str, bool]:
+    """The eight task stages of the report, measured from the episode trace."""
+    return {
+        "approach": trace["min_grasp_dist_m"] <= 0.05,
+        "grasp": trace["grasped"],
+        "lift": trace["max_lift_m"] >= 0.05,
+        "transport": trace["min_goal_dist_m"] <= 3.0 * GOAL_TOL_XY_M,
+        "alignment": trace["min_goal_dist_m"] <= GOAL_TOL_XY_M,
+        "lowering": trace["on_pad_seen"],
+        "release": trace["released_seen"],
+        "settle": trace["came_to_rest"],
+        "success": trace["success"],
+    }
+
+
+def run_episode(env: Z1PickPlaceEnv, seed: int, dr: bool, policy, labeler: Optional[ExpertLabeler] = None,
+                record: bool = False, takeover: float = 0.0, rng: Optional[np.random.Generator] = None,
+                render: bool = False) -> Dict[str, Any]:
+    """One episode.  policy(student_obs)->action must exist unless labeler drives it.
+
+    takeover in [0,1]: probability of executing the EXPERT action instead of the student's (DAgger).
+    Every control step is a real env.step; nothing here writes the object state.
+    """
+    obs, info = env.reset(seed=int(seed), options={"stage": 4, "init": "original",
+                                                   "domain_randomisation": bool(dr)})
+    if labeler is not None:
+        labeler.reset(env)
+    frames: List[np.ndarray] = []
+    renderer = None
+    if render:
+        import mujoco
+        import imageio.v2 as imageio  # noqa: F401
+        renderer = mujoco.Renderer(env.model, height=480, width=640)
+        cam = mujoco.MjvCamera()
+        cam.type = int(mujoco.mjtCamera.mjCAMERA_FIXED)
+        cam.fixedcamid = int(mujoco.mj_name2id(env.model, mujoco.mjtObj.mjOBJ_CAMERA,
+                                               "grasp_closeup"))
+    steps = 0
+    trace_rows: List[Dict[str, Any]] = []
+    agg = {"min_grasp_dist_m": 1e9, "max_lift_m": -1e9, "min_goal_dist_m": 1e9,
+           "grasped": False, "on_pad_seen": False, "released_seen": False,
+           "came_to_rest": False, "success": False}
+    while True:
+        student_action = None
+        if policy is not None:
+            student_action = np.asarray(policy(obs), dtype=np.float32)
+        expert_action, meta = (None, None)
+        if labeler is not None:
+            expert_action, meta = labeler.label(env)
+        if student_action is None:
+            action = expert_action
+        elif takeover > 0.0 and rng is not None and rng.random() < takeover:
+            action = expert_action
+        else:
+            action = student_action
+        obs_next, rew, term, trunc, inf = env.step(action)
+        steps += 1
+        st = env._status()
+        tcp = np.asarray(env.sik.tcp()[0], dtype=float)
+        grasp_dist = float(np.linalg.norm(np.asarray(env.grasp_tcp, float) - tcp))
+        obj = np.asarray(st["obj_pos"], dtype=float)
+        agg["min_grasp_dist_m"] = min(agg["min_grasp_dist_m"], grasp_dist)
+        agg["max_lift_m"] = max(agg["max_lift_m"], float(st["lift"]))
+        agg["min_goal_dist_m"] = min(agg["min_goal_dist_m"], float(st["goal_dist"]))
+        agg["grasped"] = agg["grasped"] or bool(st["both_pads_contact"])
+        agg["on_pad_seen"] = agg["on_pad_seen"] or bool(st["on_goal_pad"])
+        agg["released_seen"] = agg["released_seen"] or bool(st["released"])
+        settled = bool(st["released"] and st["goal_dist"] <= GOAL_TOL_XY_M
+                       and abs(float(obj[2]) - float(env.goal_rest_z)) <= GOAL_TOL_Z_M
+                       and float(st["speed"]) <= 0.03)
+        agg["came_to_rest"] = agg["came_to_rest"] or settled
+        if record:
+            trace_rows.append({
+                "episode_step": steps,
+                "obs": np.asarray(obs, dtype=np.float32).tolist(),
+                "obs_next_sum": float(np.sum(obs_next)),
+                "student_action": (None if student_action is None
+                                   else np.asarray(student_action, dtype=float).tolist()),
+                "expert_action": (None if expert_action is None
+                                  else np.asarray(expert_action, dtype=float).tolist()),
+                "action_applied": np.asarray(action, dtype=float).tolist(),
+                "expert_phase": (None if meta is None else meta["phase"]),
+                "expert_unrecoverable": (None if meta is None else bool(meta["unrecoverable"])),
+                "env_phase": int(inf["phase"]),
+                "tcp": tcp.tolist(),
+                "obj": obj.tolist(),
+                "pad_force": [float(x) for x in st["pad_force"]],
+                "force_total": float(st["force_total"]),
+                "opening_mm": 1000.0 * float(st["opening"]),
+                "on_goal_pad": bool(st["on_goal_pad"]),
+                "released": bool(st["released"]),
+                "grasp_dist_m": grasp_dist,
+            })
+        if renderer is not None:
+            renderer.update_scene(env.data, camera=cam)
+            frames.append(renderer.render().copy())
+        obs = obs_next
+        if term or trunc:
+            break
+    agg["success"] = bool(inf.get("success"))
+    agg["failure"] = inf.get("failure")
+    agg["steps"] = steps
+    agg["return"] = float(inf.get("terms", {}).get("total", 0.0))
+    if renderer is not None:
+        renderer.close()
+    return {"seed": int(seed), "dr": bool(dr), "trace": trace_rows, "frames": frames,
+            "agg": agg, "flags": phase_flags(env, agg)}
+
+
+# --------------------------------------------------------------------------- student network
+class StudentNet(nn.Module):
+    """46 -> 256 -> 256 -> 7 regression policy (Tanh, same width as the PPO policy)."""
+
+    def __init__(self, obs_dim: int = OBS_DIM_SEQ, act_dim: int = ACTION_DIM, hidden: int = 256):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(obs_dim, hidden), nn.Tanh(),
+                                 nn.Linear(hidden, hidden), nn.Tanh(),
+                                 nn.Linear(hidden, act_dim))
+
+    def forward(self, x: th.Tensor) -> th.Tensor:
+        return self.net(x)
+
+
+def save_student(net: StudentNet, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    th.save({"state_dict": net.state_dict(),
+             "obs_dim": int(net.net[0].in_features),
+             "act_dim": int(net.net[-1].out_features),
+             "hidden": int(net.net[0].out_features)}, path)
+
+
+def load_student(path: Path) -> StudentNet:
+    blob = th.load(path, map_location="cpu", weights_only=False)
+    net = StudentNet(blob["obs_dim"], blob["act_dim"], blob["hidden"])
+    net.load_state_dict(blob["state_dict"])
+    net.eval()
+    return net
+
+
+def make_policy(net: StudentNet):
+    def policy(obs: np.ndarray) -> np.ndarray:
+        with th.no_grad():
+            out = net(th.as_tensor(np.asarray(obs, dtype=np.float32)[None, :]))
+        return np.clip(out[0].numpy(), -1.0, 1.0)
+    return policy
+
+# --------------------------------------------------------------------------- dataset
+def cmd_dataset(args) -> int:
+    """Collect successful expert episodes from real env.step, split by episode/seed."""
+    DATA.mkdir(parents=True, exist_ok=True)
+    env = make_env(dr=True)
+    rows: List[Dict[str, Any]] = []
+    episodes: List[Dict[str, Any]] = []
+    seed = int(args.seed_base)
+    t0 = time.time()
+    while len(episodes) < int(args.episodes) and seed < int(args.seed_base) + 4 * int(args.episodes):
+        labeler = ExpertLabeler(env)
+        out = run_episode(env, seed, dr=True, policy=None, labeler=labeler, record=True)
+        if out["agg"]["success"]:
+            episodes.append({"episode_id": len(episodes), "seed": seed,
+                             "steps": out["agg"]["steps"],
+                             "flags": out["flags"]})
+            for r in out["trace"]:
+                r["episode_id"] = len(episodes) - 1
+                r["seed"] = seed
+                rows.append(r)
+        seed += 1
+        if len(episodes) % 20 == 0 and len(episodes) > 0:
+            print("  collected %d episodes (%d steps)" % (len(episodes), len(rows)))
+    obs = np.asarray([r["obs"] for r in rows], dtype=np.float32)
+    act = np.asarray([r["expert_action"] for r in rows], dtype=np.float32)
+    ep = np.asarray([r["episode_id"] for r in rows], dtype=np.int64)
+    seed_arr = np.asarray([r["seed"] for r in rows], dtype=np.int64)
+    phase = np.asarray([PHASE_ORDER.index(r["expert_phase"]) if r["expert_phase"] in PHASE_ORDER
+                        else len(PHASE_ORDER) for r in rows], dtype=np.int64)
+    # split by EPISODE (never by time step: consecutive frames must not leak across the split)
+    n_ep = len(episodes)
+    rng = np.random.default_rng(0)
+    order = rng.permutation(n_ep)
+    n_test = max(5, n_ep // 10)
+    n_val = max(5, n_ep // 10)
+    test_eps = set(order[:n_test].tolist())
+    val_eps = set(order[n_test:n_test + n_val].tolist())
+    train_mask = np.array([e not in test_eps and e not in val_eps for e in ep])
+    val_mask = np.array([e in val_eps for e in ep])
+    test_mask = np.array([e in test_eps for e in ep])
+    np.savez_compressed(
+        DATA / "expert_dataset.npz", obs=obs, action=act, episode=ep, seed=seed_arr,
+        phase=phase, train_mask=train_mask, val_mask=val_mask, test_mask=test_mask)
+    with (DATA / "episodes.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["episode_id", "seed", "steps",
+                                           "split"] + list(episodes[0]["flags"].keys()))
+        w.writeheader()
+        for e in episodes:
+            split = ("test" if e["episode_id"] in test_eps
+                     else "val" if e["episode_id"] in val_eps else "train")
+            row = {"episode_id": e["episode_id"], "seed": e["seed"], "steps": e["steps"],
+                   "split": split}
+            row.update(e["flags"])
+            w.writerow(row)
+    # trace CSV (all fields the task requires), one row per control step
+    keys = ["episode_id", "seed", "episode_step", "env_phase", "expert_phase",
+            "expert_unrecoverable", "action_applied", "expert_action", "tcp", "obj",
+            "pad_force", "force_total", "opening_mm", "on_goal_pad", "released",
+            "grasp_dist_m"]
+    with (DATA / "expert_trace.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k) for k in keys})
+    # quality report: action/observation alignment and phase coverage
+    d = np.linalg.norm(np.diff(act, axis=0), axis=1)
+    ph_counts = {PHASE_ORDER[i]: int((phase == i).sum()) for i in range(len(PHASE_ORDER))
+                 if (phase == i).any()}
+    report = {
+        "episodes": n_ep, "steps": int(len(rows)),
+        "success_rate_of_collection": 1.0,
+        "episodes_by_split": {"train": int(n_ep - n_test - n_val), "val": int(n_val),
+                              "test": int(n_test)},
+        "steps_by_split": {"train": int(train_mask.sum()), "val": int(val_mask.sum()),
+                           "test": int(test_mask.sum())},
+        "phase_step_counts": ph_counts,
+        "action_range": {"min": float(act.min()), "max": float(act.max()),
+                          "per_dim_min": act.min(axis=0).round(4).tolist(),
+                          "per_dim_max": act.max(axis=0).round(4).tolist()},
+        "consecutive_action_delta_mean": float(d.mean()),
+        "obs_dim": int(obs.shape[1]),
+        "aligned_samples": int(len(obs)),
+        "wall_seconds": time.time() - t0,
+    }
+    (DATA / "quality_report.json").write_text(json.dumps(report, indent=1))
+    print(json.dumps(report, indent=1)[:1200])
+    env.close()
+    return 0
+
+
+# --------------------------------------------------------------------------- behaviour cloning
+def train_bc(obs, act, train_mask, val_mask, epochs: int, lr: float, batch: int,
+             seed: int = 0) -> Tuple[StudentNet, List[Dict[str, float]]]:
+    th.manual_seed(seed)
+    net = StudentNet()
+    opt = th.optim.Adam(net.parameters(), lr=lr)
+    X = th.as_tensor(obs[train_mask], dtype=th.float32)
+    Y = th.as_tensor(act[train_mask], dtype=th.float32)
+    Xv = th.as_tensor(obs[val_mask], dtype=th.float32)
+    Yv = th.as_tensor(act[val_mask], dtype=th.float32)
+    rows: List[Dict[str, float]] = []
+    n = X.shape[0]
+    for epoch in range(epochs):
+        perm = th.randperm(n)
+        tot = 0.0
+        for i in range(0, n, batch):
+            idx = perm[i:i + batch]
+            pred = net(X[idx])
+            loss = th.mean((pred - Y[idx]) ** 2)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            tot += float(loss.detach()) * len(idx)
+        with th.no_grad():
+            val = float(th.mean((net(Xv) - Yv) ** 2))
+            val_l1 = float(th.mean(th.abs(net(Xv) - Yv)))
+        rows.append({"epoch": epoch + 1, "train_mse": tot / n, "val_mse": val,
+                     "val_mae": val_l1})
+        if (epoch + 1) % 10 == 0 or epoch == 0:
+            print("  epoch %3d train mse %.6f  val mse %.6f  val mae %.4f"
+                  % (epoch + 1, tot / n, val, val_l1))
+    return net, rows
+
+
+def closed_loop(net: StudentNet, episodes: int, seed_base: int, dr: bool = True,
+                verbose: bool = True) -> Dict[str, Any]:
+    """CLOSED-LOOP evaluation: the student drives the real environment, per-stage flags."""
+    env = make_env(dr=dr)
+    policy = make_policy(net)
+    rows = []
+    for i in range(int(episodes)):
+        out = run_episode(env, seed_base + i, dr=dr, policy=policy, labeler=None)
+        rows.append({"seed": seed_base + i, **out["flags"], "steps": out["agg"]["steps"],
+                     "failure": out["agg"]["failure"]})
+    env.close()
+    n = len(rows)
+    res = {k: int(sum(1 for r in rows if r[k])) for k in rows[0] if k != "seed"
+           and isinstance(rows[0][k], bool)}
+    res["episodes"] = n
+    res["success_rate"] = res["success"] / n
+    res["rows"] = rows
+    if verbose:
+        print("  closed loop: success %d/%d  stages: %s"
+              % (res["success"], n,
+                 {k: v for k, v in res.items() if isinstance(v, int) and k not in ('episodes',)}))
+    return res
+
+
+def cmd_bc(args) -> int:
+    blob = np.load(DATA / "expert_dataset.npz")
+    obs, act = blob["obs"], blob["action"]
+    net, hist = train_bc(obs, act, blob["train_mask"], blob["val_mask"],
+                         int(args.epochs), float(args.lr), int(args.batch))
+    (OUT / "bc").mkdir(parents=True, exist_ok=True)
+    save_student(net, OUT / "bc" / "student_bc.pt")
+    with (OUT / "bc" / "train_log.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(hist[0].keys()))
+        w.writeheader()
+        for r in hist:
+            w.writerow(r)
+    train_eval = closed_loop(net, int(args.eval_episodes), int(args.eval_seed), dr=True)
+    single_step = float(np.sqrt(hist[-1]["val_mse"]))
+    summary = {"val_rmse": single_step, "val_mae": hist[-1]["val_mae"],
+               "closed_loop": {k: v for k, v in train_eval.items() if k != "rows"},
+               "epochs": int(args.epochs), "steps": int(blob["train_mask"].sum())}
+    (OUT / "bc" / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k != "closed_loop"}, indent=1))
+    return 0
+
+
+# --------------------------------------------------------------------------- DAgger
+def cmd_dagger(args) -> int:
+    """One DAgger round: the student drives, the expert labels the states the student reaches."""
+    # accumulate across rounds: use the aggregated dataset when a previous round wrote one
+    agg_path = DATA / "aggregated_dataset.npz"
+    blob = np.load(agg_path if agg_path.exists() else (DATA / "expert_dataset.npz"))
+    obs = [blob["obs"]]
+    act = [blob["action"]]
+    epi = [blob["episode"]]
+    n_prior = int(len(blob["obs"]))
+    net = load_student(Path(args.student))
+    rng = np.random.default_rng(int(args.seed))
+    round_dir = OUT / "dagger" / ("round%02d" % int(args.round))
+    round_dir.mkdir(parents=True, exist_ok=True)
+    env = make_env(dr=True)
+    policy = make_policy(net)
+    new_obs, new_act, new_rows = [], [], []
+    takeover = float(args.takeover)
+    for i in range(int(args.episodes)):
+        labeler = ExpertLabeler(env)
+        out = run_episode(env, int(args.seed_base) + i, dr=True, policy=policy,
+                          labeler=labeler, record=True, takeover=takeover, rng=rng)
+        kept = 0
+        for r in out["trace"]:
+            if r["expert_action"] is None or r["expert_unrecoverable"]:
+                continue          # never fabricate a label for a state the expert cannot answer
+            new_obs.append(r["obs"])
+            new_act.append(r["expert_action"])
+            kept += 1
+        new_rows.append({"seed": int(args.seed_base) + i, "kept": kept,
+                         "success_student": bool(out["agg"]["success"]),
+                         "failure": out["agg"]["failure"], **out["flags"]})
+    env.close()
+    if new_obs:
+        obs.append(np.asarray(new_obs, dtype=np.float32))
+        act.append(np.asarray(new_act, dtype=np.float32))
+        epi.append(np.full(len(new_obs), -1 - int(args.round), dtype=np.int64))
+    O = np.concatenate(obs, axis=0)
+    A = np.concatenate(act, axis=0)
+    E = np.concatenate(epi, axis=0)
+    val_idx = np.zeros(len(O), dtype=bool)
+    orig = np.load(DATA / "expert_dataset.npz")
+    n0 = int(len(orig["obs"]))
+    # the ORIGINAL dataset keeps its episode-based validation split; everything aggregated later
+    # is training data (it comes from the student's own visit distribution)
+    if n0 <= len(O):
+        val_idx[:n0] = orig["val_mask"][:n0]
+    train_mask = ~val_idx if val_idx.any() else np.ones(len(O), dtype=bool)
+    net, hist = train_bc(O, A, train_mask, val_idx if val_idx.any() else train_mask,
+                         int(args.epochs), float(args.lr), int(args.batch),
+                         seed=int(args.seed) + int(args.round))
+    save_student(net, round_dir / ("student_dagger_r%d.pt" % int(args.round)))
+    with (round_dir / "episodes.csv").open("w", newline="") as fh:
+        keys = list(new_rows[0].keys())
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        for r in new_rows:
+            w.writerow(r)
+    with (round_dir / "train_log.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(hist[0].keys()))
+        w.writeheader()
+        for r in hist:
+            w.writerow(r)
+    ev = closed_loop(net, int(args.eval_episodes), int(args.eval_seed), dr=True)
+    summary = {
+        "round": int(args.round), "takeover": takeover,
+        "student_episodes": int(args.episodes),
+        "student_success_rate_before_training": float(np.mean([r["success_student"]
+                                                              for r in new_rows])),
+        "labelled_states_added": int(sum(r["kept"] for r in new_rows)),
+        "dataset_states_total": int(len(O)),
+        "dataset_states_before_round": n_prior,
+        "val_rmse": float(np.sqrt(hist[-1]["val_mse"])),
+        "closed_loop_after_round": {k: v for k, v in ev.items() if k != "rows"},
+    }
+    np.savez_compressed(agg_path, obs=O, action=A, episode=E)
+    (round_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k != "closed_loop_after_round"},
+                     indent=1))
+    print("  closed loop: %d/%d success after round %d"
+          % (ev["success"], ev["episodes"], int(args.round)))
+    return 0
+
+
+# --------------------------------------------------------------------------- PPO fine-tuning
+ACTOR_COPY = (("net.0.weight", "mlp_extractor.policy_net.0.weight"),
+              ("net.0.bias", "mlp_extractor.policy_net.0.bias"),
+              ("net.2.weight", "mlp_extractor.policy_net.2.weight"),
+              ("net.2.bias", "mlp_extractor.policy_net.2.bias"),
+              ("net.4.weight", "action_net.weight"),
+              ("net.4.bias", "action_net.bias"))
+
+
+def cmd_ppo(args) -> int:
+    """PPO fine-tuning initialised from the student actor; the critic is re-initialised."""
+    from stable_baselines3.common.vec_env import DummyVecEnv
+    from z1_ppo_seq import PPOSeq
+    from z1_train_seq import EpisodeStats, CurriculumScheduler, TrainingLogCallback, write_csv
+    import z1_env as E
+    net = load_student(Path(args.student))
+    sched = CurriculumScheduler({"full": 1.0}, stage="M2.7_ft")
+    base = E.Z1PickPlaceEnv(stage=4, domain_randomisation=True, reward_version="r4-seq",
+                            phase_conditioning=True)
+    wrapped = EpisodeStats(base, sched, seed=0)
+    vec = DummyVecEnv([lambda: wrapped])
+    model = PPOSeq("MlpPolicy", vec, device="cpu", verbose=0, n_steps=int(args.n_steps),
+                   batch_size=128, n_epochs=10, gamma=0.99, gae_lambda=0.95, clip_range=0.2,
+                   ent_coef=0.001, learning_rate=float(args.lr),
+                   policy_kwargs={"net_arch": [256, 256]})
+    sd = net.state_dict()
+    target = model.policy.state_dict()
+    for k_src, k_dst in ACTOR_COPY:
+        with th.no_grad():
+            target[k_dst].copy_(sd[k_src])
+    model.policy.load_state_dict(target)
+    print("[ppo] actor weights copied: %d tensors; critic re-initialised" % len(ACTOR_COPY))
+    out_dir = OUT / "ppo"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    before = closed_loop(net, int(args.eval_episodes), int(args.eval_seed), dr=True)
+    (out_dir / "closed_loop_before_ppo.json").write_text(
+        json.dumps({k: v for k, v in before.items() if k != "rows"}, indent=1))
+    cb = TrainingLogCallback(wrapped, out_dir, "M2.7_ft", 0.0)
+    n_updates = max(1, int(args.steps) // int(args.n_steps))
+    for upd in range(n_updates):
+        model.learn(total_timesteps=int(args.n_steps), callback=cb, reset_num_timesteps=False)
+        cb.record_update(model)
+        if (upd + 1) % 20 == 0:
+            print("  ppo update %d/%d  steps %d" % (upd + 1, n_updates, model.num_timesteps))
+    model.save(str(out_dir / "ppo_finetuned.zip"))
+    write_csv(out_dir / "train_updates.csv", cb.update_rows)
+    write_csv(out_dir / "train_episodes.csv", cb.episode_rows)
+    summary = {"steps": int(model.num_timesteps), "updates": n_updates,
+               "closed_loop_before": {k: v for k, v in before.items() if k != "rows"}}
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    return 0
+
+
+# --------------------------------------------------------------------------- formal evaluation
+def cmd_eval(args) -> int:
+    from z1_ppo_seq import PhaseGripperPolicy, PPOSeq
+    out_dir = OUT / "eval"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows: List[Dict[str, Any]] = []
+    if args.student:
+        net = load_student(Path(args.student))
+        policy = make_policy(net)
+        env = make_env(dr=True)
+        for cond, dr in (("nominal", False), ("pose_dr", True)):
+            for i in range(int(args.episodes)):
+                out = run_episode(env, int(args.seed_base) + i, dr=dr, policy=policy,
+                                  labeler=None)
+                rows.append({"policy": Path(args.student).stem, "condition": cond,
+                             "seed": int(args.seed_base) + i, "steps": out["agg"]["steps"],
+                             "failure": out["agg"]["failure"], **out["flags"]})
+        env.close()
+    if args.ppo:
+        model = PPOSeq.load_compatible(args.ppo, policy_class=PhaseGripperPolicy)
+        env = make_env(dr=True)
+        for cond, dr in (("nominal", False), ("pose_dr", True)):
+            for i in range(int(args.episodes)):
+                def policy(obs, _m=model):
+                    a, _ = _m.predict(obs, deterministic=True)
+                    return np.asarray(a, dtype=np.float32)
+                out = run_episode(env, int(args.seed_base) + i, dr=dr, policy=policy,
+                                  labeler=None)
+                rows.append({"policy": "ppo_ft", "condition": cond,
+                             "seed": int(args.seed_base) + i, "steps": out["agg"]["steps"],
+                             "failure": out["agg"]["failure"], **out["flags"]})
+        env.close()
+    if not rows:
+        raise SystemExit("nothing to evaluate")
+    keys = ["policy", "condition", "seed", "approach", "grasp", "lift", "transport",
+            "alignment", "lowering", "release", "settle", "success", "steps", "failure"]
+    with (out_dir / "per_episode.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k) for k in keys})
+    summary: Dict[str, Any] = {}
+    for pol in sorted({r["policy"] for r in rows}):
+        for cond in sorted({r["condition"] for r in rows}):
+            sub = [r for r in rows if r["policy"] == pol and r["condition"] == cond]
+            if not sub:
+                continue
+            k = int(sum(1 for r in sub if r["success"]))
+            n = len(sub)
+            summary["%s/%s" % (pol, cond)] = {
+                "successes": k, "episodes": n, "success_rate": k / n,
+                **{s: int(sum(1 for r in sub if r[s])) for s in
+                   ("approach", "grasp", "lift", "transport", "alignment", "lowering",
+                    "release", "settle")},
+                "steps_mean": float(np.mean([r["steps"] for r in sub])),
+                "failures": {str(f): int(sum(1 for r in sub if r["failure"] == f))
+                              for f in {r["failure"] for r in sub}},
+            }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary, indent=1))
+    return 0
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("dataset")
+    d.add_argument("--episodes", type=int, default=100)
+    d.add_argument("--seed-base", type=int, default=50000)
+    d.set_defaults(func=cmd_dataset)
+    b = sub.add_parser("bc")
+    b.add_argument("--epochs", type=int, default=60)
+    b.add_argument("--lr", type=float, default=1e-3)
+    b.add_argument("--batch", type=int, default=256)
+    b.add_argument("--eval-episodes", type=int, default=8)
+    b.add_argument("--eval-seed", type=int, default=70000)
+    b.set_defaults(func=cmd_bc)
+    g = sub.add_parser("dagger")
+    g.add_argument("--student", required=True)
+    g.add_argument("--round", type=int, required=True)
+    g.add_argument("--episodes", type=int, default=12)
+    g.add_argument("--seed-base", type=int, default=60000)
+    g.add_argument("--takeover", type=float, default=0.6)
+    g.add_argument("--epochs", type=int, default=40)
+    g.add_argument("--lr", type=float, default=8e-4)
+    g.add_argument("--batch", type=int, default=256)
+    g.add_argument("--eval-episodes", type=int, default=8)
+    g.add_argument("--eval-seed", type=int, default=70000)
+    g.add_argument("--seed", type=int, default=0)
+    g.set_defaults(func=cmd_dagger)
+    p = sub.add_parser("ppo")
+    p.add_argument("--student", required=True)
+    p.add_argument("--steps", type=int, default=20000)
+    p.add_argument("--n-steps", type=int, default=256)
+    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--eval-episodes", type=int, default=8)
+    p.add_argument("--eval-seed", type=int, default=70000)
+    p.set_defaults(func=cmd_ppo)
+    e = sub.add_parser("eval")
+    e.add_argument("--student", default=None)
+    e.add_argument("--ppo", default=None)
+    e.add_argument("--episodes", type=int, default=30)
+    e.add_argument("--seed-base", type=int, default=91000)
+    e.set_defaults(func=cmd_eval)
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

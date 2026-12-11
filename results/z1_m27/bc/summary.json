@@ -1,0 +1,19 @@
+{
+ "val_rmse": 0.08607992918921582,
+ "val_mae": 0.031593695282936096,
+ "closed_loop": {
+  "approach": 8,
+  "grasp": 8,
+  "lift": 7,
+  "transport": 7,
+  "alignment": 7,
+  "lowering": 5,
+  "release": 8,
+  "settle": 3,
+  "success": 0,
+  "episodes": 8,
+  "success_rate": 0.0
+ },
+ "epochs": 60,
+ "steps": 9570
+}
