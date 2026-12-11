@@ -855,6 +855,153 @@ def closed_loop_from_model(model, episodes: int, seed_base: int) -> Dict[str, An
     return res
 
 
+
+
+# ---------------------------------------------------------------- M2.7C: contact / release repair
+def collect_corrections(init_ckpt: str, nominal_seed: int, dr_seeds: Sequence[int],
+                        max_states: int = 1500,
+                        gripper_disagreement: float = 0.25) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+    """Expert labels ONLY on contact / release states where the policy is about to be wrong."""
+    from z1_ppo_seq import PPOSeq
+    model = PPOSeq.load_compatible(init_ckpt)
+    env = make_env(dr=True)
+    obs_bank, act_bank = [], []
+    stats = {"nominal_states": 0, "dr_states": 0, "episodes": 0}
+    runs = [(nominal_seed, False)] + [(s, True) for s in dr_seeds]
+    for seed, dr in runs:
+        obs, info = env.reset(seed=int(seed), options={"stage": 4, "init": "original",
+                                                       "domain_randomisation": bool(dr)})
+        labeler = ExpertLabeler(env)
+        stats["episodes"] += 1
+        while True:
+            action, _ = model.predict(obs, deterministic=True)
+            expert_action, meta = labeler.label(env)
+            st = env._status()
+            # correction only where the failure lives: lowering / release / real pad contact, and
+            # only when the policy's gripper command disagrees with the expert's
+            phase = meta["phase"]
+            in_focus = (phase in ("lower", "release")) or bool(st["on_goal_pad"])
+            disagreement = abs(float(np.asarray(action).reshape(-1)[6])
+                               - float(np.asarray(expert_action).reshape(-1)[6])) \
+                > float(gripper_disagreement)
+            if in_focus and disagreement and not meta["unrecoverable"]:
+                obs_bank.append(np.asarray(obs, dtype=np.float32))
+                act_bank.append(np.asarray(expert_action, dtype=np.float32))
+                stats["dr_states" if dr else "nominal_states"] += 1
+            obs, rew, term, trunc, inf = env.step(action)
+            if term or trunc:
+                break
+            if len(obs_bank) >= max_states:
+                break
+        if len(obs_bank) >= max_states:
+            break
+    env.close()
+    return (np.asarray(obs_bank, dtype=np.float32), np.asarray(act_bank, dtype=np.float32), stats)
+
+
+def cmd_ppo3(args) -> int:
+    """M2.7C: PPO2 as init AND global KL anchor, local expert correction on contact/release."""
+    from stable_baselines3.common.vec_env import DummyVecEnv
+    from z1_ppo_seq import PPOSeq
+    from z1_train_seq import EpisodeStats, CurriculumScheduler, TrainingLogCallback, write_csv
+    import z1_env as E
+    init_ckpt = str(args.init)
+    corr_obs, corr_act, corr_stats = collect_corrections(
+        init_ckpt, int(args.nominal_seed), [int(args.dr_seed_base) + i for i in range(
+            int(args.correction_episodes))], max_states=int(args.max_correction_states),
+        gripper_disagreement=float(args.gripper_disagreement))
+    print("[ppo3] correction states: %d (%s)" % (len(corr_obs), corr_stats))
+    sched = CurriculumScheduler({"full": 1.0}, stage="M2.7C")
+    base = E.Z1PickPlaceEnv(stage=4, domain_randomisation=True, reward_version="r4-seq",
+                            phase_conditioning=True)
+    wrapped = EpisodeStats(base, sched, seed=0)
+    vec = DummyVecEnv([lambda: wrapped])
+    from stable_baselines3.common.save_util import load_from_zip_file
+    data, params, _ = load_from_zip_file(init_ckpt, device="cpu", print_system_info=False,
+                                         custom_objects={"kl_coef": 0.0})
+    model = PPOSeq("MlpPolicy", vec, device="cpu", verbose=0, n_steps=int(args.n_steps),
+                   batch_size=128, n_epochs=10, gamma=0.99, gae_lambda=0.95, clip_range=0.2,
+                   ent_coef=0.0, learning_rate=float(args.lr),
+                   policy_kwargs={"net_arch": [256, 256]})
+    missing, unexpected = model.policy.load_state_dict(params["policy"], strict=True)
+    model.num_timesteps = int(data.get("num_timesteps", 0))
+    # KL anchor: the PPO2 policy itself, over the states it succeeds on
+    data_bc = np.load(DATA / "expert_dataset.npz")
+    idx = np.random.default_rng(1).choice(len(data_bc["obs"]),
+                                         size=min(2000, len(data_bc["obs"])), replace=False)
+    with th.no_grad():
+        ref_mean = model.policy(th.as_tensor(data_bc["obs"][idx], dtype=th.float32))[0]
+        ref_mean = model.policy.get_distribution(
+            th.as_tensor(data_bc["obs"][idx], dtype=th.float32)).distribution.mean.numpy()
+        ref_std = np.exp(model.policy.log_std.detach().numpy())
+    ref_std = np.tile(ref_std, (len(idx), 1))
+    model.set_kl_reference(data_bc["obs"][idx], ref_mean, ref_std, coef=float(args.kl_coef))
+    if len(corr_obs) > 0:
+        model.set_bc_bank(corr_obs, corr_act, coef=float(args.bc_coef))
+    print("[ppo3] KL anchor to PPO2 on %d states (coef %.2f), BC correction on %d states (coef %.2f)"
+          % (len(idx), args.kl_coef, len(corr_obs), args.bc_coef))
+    out_dir = OUT / "ppo3"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    nominal_before = nominal_success(model, int(args.nominal_seed))
+    before = closed_loop_from_model(model, int(args.eval_episodes), int(args.eval_seed_base))
+    print("[ppo3] before: nominal %s, pose-DR %d/%d"
+          % (nominal_before, before["success"], before["episodes"]))
+    cb = TrainingLogCallback(wrapped, out_dir, "M2.7C", float(args.kl_coef))
+    history = [{"chunk": 0, "env_steps": int(model.num_timesteps),
+                "nominal": bool(nominal_before), **before}]
+    best = {"nominal": bool(nominal_before), "success": before["success"], "path": None}
+    def score(rec):
+        return (int(bool(rec["nominal"])), int(rec["success"]))
+    best_score = score(history[0])
+    for chunk in range(1, int(args.chunks) + 1):
+        model.learn(total_timesteps=int(args.chunk_steps), callback=cb, reset_num_timesteps=False)
+        cb.record_update(model)
+        nom = nominal_success(model, int(args.nominal_seed))
+        ev = closed_loop_from_model(model, int(args.eval_episodes), int(args.eval_seed_base))
+        rec = {"chunk": chunk, "env_steps": int(model.num_timesteps), "nominal": bool(nom),
+               **ev}
+        history.append(rec)
+        print("[ppo3] chunk %d: nominal %s, pose-DR %d/%d (best %s)"
+              % (chunk, nom, ev["success"], ev["episodes"], best_score))
+        model.save(str(out_dir / ("ppo3_chunk%02d.zip" % chunk)))
+        if score(rec) > best_score:
+            best_score = score(rec)
+            best = {"nominal": bool(nom), "success": ev["success"],
+                    "path": str(out_dir / ("ppo3_chunk%02d.zip" % chunk)), "chunk": chunk}
+            model.save(str(out_dir / "ppo3_best.zip"))
+    write_csv(out_dir / "train_updates.csv", cb.update_rows)
+    write_csv(out_dir / "train_episodes.csv", cb.episode_rows)
+    hist_keys = []
+    for r in history:
+        for k in r:
+            if k not in hist_keys:
+                hist_keys.append(k)
+    with (out_dir / "history.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=hist_keys)
+        w.writeheader()
+        for r in history:
+            w.writerow(r)
+    summary = {"init": init_ckpt, "kl_coef": float(args.kl_coef),
+               "bc_coef": float(args.bc_coef), "correction_states": int(len(corr_obs)),
+               "correction_stats": corr_stats, "chunk_steps": int(args.chunk_steps),
+               "chunks_run": len(history) - 1, "best": best, "history": history,
+               "keep_init_policy": best["path"] is None}
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k != "history"}, indent=1))
+    return 0
+
+
+def nominal_success(model, seed: int) -> bool:
+    """The deterministic (DR off) baseline: one episode, frozen predicate."""
+    env = make_env(dr=False)
+    def policy(obs, _m=model):
+        a, _ = _m.predict(obs, deterministic=True)
+        return np.asarray(a, dtype=np.float32)
+    out = run_episode(env, seed, dr=False, policy=policy, labeler=None)
+    env.close()
+    return bool(out["agg"]["success"])
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -912,6 +1059,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     q.add_argument("--kl-coef", type=float, default=1.0)
     q.add_argument("--eval-episodes", type=int, default=8)
     q.set_defaults(func=cmd_ppo2)
+    c = sub.add_parser("ppo3")
+    c.add_argument("--init", default=str(OUT / "ppo2" / "ppo2_best.zip"))
+    c.add_argument("--chunks", type=int, default=8)
+    c.add_argument("--chunk-steps", type=int, default=2048)
+    c.add_argument("--n-steps", type=int, default=256)
+    c.add_argument("--lr", type=float, default=2e-5)
+    c.add_argument("--kl-coef", type=float, default=2.0)
+    c.add_argument("--bc-coef", type=float, default=3.0)
+    c.add_argument("--correction-episodes", type=int, default=10)
+    c.add_argument("--dr-seed-base", type=int, default=92500)
+    c.add_argument("--nominal-seed", type=int, default=91000)
+    c.add_argument("--max-correction-states", type=int, default=1500)
+    c.add_argument("--eval-episodes", type=int, default=8)
+    c.add_argument("--eval-seed-base", type=int, default=92500)
+    c.add_argument("--gripper-disagreement", type=float, default=0.25)
+    c.set_defaults(func=cmd_ppo3)
     e = sub.add_parser("eval")
     e.add_argument("--student", default=None)
     e.add_argument("--ppo", default=None)

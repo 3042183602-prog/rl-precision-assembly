@@ -1,8 +1,8 @@
 {
  "ppo_ft/nominal": {
-  "successes": 0,
+  "successes": 30,
   "episodes": 30,
-  "success_rate": 0.0,
+  "success_rate": 1.0,
   "approach": 30,
   "grasp": 30,
   "lift": 30,
@@ -10,29 +10,65 @@
   "alignment": 30,
   "lowering": 30,
   "release": 30,
-  "settle": 0,
-  "steps_mean": 88.0,
+  "settle": 30,
+  "steps_mean": 141.0,
   "failures": {
-   "excessive_contact_force": 30
+   "None": 30
   }
  },
  "ppo_ft/pose_dr": {
-  "successes": 23,
+  "successes": 22,
   "episodes": 30,
-  "success_rate": 0.7666666666666667,
+  "success_rate": 0.7333333333333333,
   "approach": 30,
   "grasp": 30,
   "lift": 30,
   "transport": 30,
-  "alignment": 27,
-  "lowering": 27,
+  "alignment": 29,
+  "lowering": 30,
   "release": 30,
-  "settle": 25,
-  "steps_mean": 126.66666666666667,
+  "settle": 27,
+  "steps_mean": 119.26666666666667,
   "failures": {
-   "None": 23,
-   "excessive_contact_force": 4,
-   "object_knocked_off_pedestal": 3
+   "None": 22,
+   "object_knocked_off_pedestal": 7,
+   "excessive_contact_force": 1
+  }
+ },
+ "student_dagger_r3_frozen/nominal": {
+  "successes": 30,
+  "episodes": 30,
+  "success_rate": 1.0,
+  "approach": 30,
+  "grasp": 30,
+  "lift": 30,
+  "transport": 30,
+  "alignment": 30,
+  "lowering": 30,
+  "release": 30,
+  "settle": 30,
+  "steps_mean": 182.0,
+  "failures": {
+   "None": 30
+  }
+ },
+ "student_dagger_r3_frozen/pose_dr": {
+  "successes": 25,
+  "episodes": 30,
+  "success_rate": 0.8333333333333334,
+  "approach": 30,
+  "grasp": 30,
+  "lift": 30,
+  "transport": 30,
+  "alignment": 30,
+  "lowering": 29,
+  "release": 30,
+  "settle": 27,
+  "steps_mean": 114.26666666666667,
+  "failures": {
+   "None": 25,
+   "object_knocked_off_pedestal": 4,
+   "excessive_contact_force": 1
   }
  }
 }

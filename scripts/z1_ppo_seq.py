@@ -122,6 +122,12 @@ class PPOSeq(PPO):
         if float(kl_coef) < 0.0:
             raise ValueError("kl_coef must be non-negative")
         self.kl_coef: float = float(kl_coef)
+        #: M2.7C: local behaviour-cloning auxiliary loss on a small correction bank
+        #: (contact / release states where the expert disagrees with the policy).
+        self.bc_coef: float = 0.0
+        self.bc_obs: Optional[th.Tensor] = None
+        self.bc_act: Optional[th.Tensor] = None
+        self.last_bc_aux: float = 0.0
         self.kl_ref_obs: Optional[th.Tensor] = None
         self.kl_ref_mean: Optional[th.Tensor] = None
         self.kl_ref_std: Optional[th.Tensor] = None
@@ -137,7 +143,7 @@ class PPOSeq(PPO):
         re-attached explicitly with set_kl_reference().
         """
         return super()._excluded_save_params() + [
-            "kl_ref_obs", "kl_ref_mean", "kl_ref_std",
+            "kl_ref_obs", "kl_ref_mean", "kl_ref_std", "bc_obs", "bc_act",
         ]
 
     @classmethod
@@ -269,6 +275,30 @@ class PPOSeq(PPO):
         self.kl_ref_std = th.as_tensor(std, dtype=th.float32, device=self.device)
         self.set_kl_coef(coef)
 
+    def set_bc_bank(self, obs: np.ndarray, actions: np.ndarray, coef: float) -> None:
+        """Attach a small expert correction bank and its loss weight (M2.7C).
+
+        The term is MSE between the policy's action MEAN and the expert action on those states,
+        added to the SAME PPO loss.  It is used only on contact / release states, so the grasp and
+        transport behaviour that already works is not pulled anywhere.
+        """
+        obs = np.asarray(obs, dtype=np.float32)
+        if obs.ndim == 1:
+            obs = obs.reshape(1, -1)
+        if obs.ndim != 2:
+            raise ValueError("bc bank: obs must be 1-D or 2-D")
+        act = np.asarray(actions, dtype=np.float32)
+        if act.ndim == 1:
+            act = act.reshape(1, -1)
+        if obs.shape[0] != act.shape[0]:
+            raise ValueError("bc bank: obs and actions must have the same number of rows")
+        self.bc_obs = th.as_tensor(obs, dtype=th.float32, device=self.device)
+        self.bc_act = th.as_tensor(act, dtype=th.float32, device=self.device)
+        self.bc_coef = float(coef)
+
+    def set_bc_coef(self, coef: float) -> None:
+        self.bc_coef = float(coef)
+
     def set_kl_coef(self, coef: float) -> None:
         """Enable, disable, or rescale the reference KL penalty."""
         coef = float(coef)
@@ -386,6 +416,7 @@ class PPOSeq(PPO):
         pg_losses, value_losses = [], []
         clip_fractions = []
         kl_ref_values: List[float] = []
+        bc_values: List[float] = []
 
         continue_training = True
         # train for n_epochs epochs
@@ -450,6 +481,18 @@ class PPOSeq(PPO):
                     loss = loss + self.kl_coef * kl_ref_batch
                     kl_ref_values.append(float(kl_ref_batch.detach().cpu().item()))
 
+                # M2.7C: local expert correction on contact / release states
+                if self.bc_coef > 0.0 and self.bc_obs is not None and self.bc_act is not None:
+                    n_bank = int(self.bc_obs.shape[0])
+                    k = min(n_bank, 128)
+                    idx = (th.arange(n_bank, device=self.device) if k == n_bank
+                           else th.randint(0, n_bank, (k,), device=self.device))
+                    mean_actions = self.policy.get_distribution(
+                        self.bc_obs[idx]).distribution.mean
+                    bc_aux = F.mse_loss(mean_actions, self.bc_act[idx])
+                    loss = loss + self.bc_coef * bc_aux
+                    bc_values.append(float(bc_aux.detach().cpu().item()))
+
                 # Calculate approximate form of reverse KL Divergence for early stopping
                 # see issue #417: https://github.com/DLR-RM/stable-baselines3/issues/417
                 # and discussion in PR #419: https://github.com/DLR-RM/stable-baselines3/pull/419
@@ -481,6 +524,8 @@ class PPOSeq(PPO):
         self.last_kl_ref = float(np.mean(kl_ref_values)) if kl_ref_values else 0.0
         self.kl_ref_history.append(self.last_kl_ref)
         self.logger.record("train/kl_ref", self.last_kl_ref)
+        self.last_bc_aux = float(np.mean(bc_values)) if bc_values else 0.0
+        self.logger.record("train/bc_aux", self.last_bc_aux)
 
         # Logs
         self.logger.record("train/entropy_loss", np.mean(entropy_losses))

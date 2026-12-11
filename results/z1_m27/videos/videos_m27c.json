@@ -1,0 +1,24 @@
+{
+ "ppo3_nominal_success_seed91000.mp4": {
+  "policy": "ppo3_chunk01 (M2.7C)",
+  "condition": "nominal",
+  "seed": 91000,
+  "success": true,
+  "steps": 141,
+  "frames": 141,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset, expert fully off"
+ },
+ "ppo3_pose_dr_success_seed93000.mp4": {
+  "policy": "ppo3_chunk01 (M2.7C)",
+  "condition": "pose_dr",
+  "seed": 93000,
+  "success": true,
+  "steps": 97,
+  "frames": 97,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset, expert fully off"
+ }
+}
