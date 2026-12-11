@@ -57,5 +57,25 @@
   "must_release": true,
   "settle_steps": 5
  },
- "obs_dim": 43
+ "obs_dim": 43,
+ "m28_construction": {
+  "peg_length_m": 0.12,
+  "peg_length_reason": "MEASURED: once the peg points down the gripper body reaches 62.6 mm below the TCP, so a 50 mm peg (M2.2) can never protrude past the fingers; a 120 mm peg protrudes ~57 mm past them and the 20 mm hole depth becomes the binding limit",
+  "hole_diameter_m": 0.013,
+  "hole_diameter_reason": "loose clearance fit: the M2.2 10.5 mm bore for a 10 mm peg is a 0.25 mm radial clearance, which a position-servoed arm cannot hit (measured: 2.4 mm residual xy leaves the peg standing on the plate ring)",
+  "peg_mode": "upright",
+  "peg_mode_reason": "a LYING peg cannot even be grasped: its centre is 5.5 mm above the table while the pads span +-30.5 mm in z, so the fingers intersect the table (measured: jaws close to 6.8 mm and the peg never moves)",
+  "rotation_feasible": "YES - measured through the real action interface: a[4]=+1 from a lifted posture (z~0.55) rotates the tool 106 deg with 0.16 mm IK error (an earlier one-shot IK query suggested otherwise and was wrong)"
+ },
+ "measured_failure_modes_insertion": {
+  "tip_on_plate_ring": "with a 2.4-8 mm xy residual the peg tip stands on the plate ring and the peg cannot descend (depth stays 0)",
+  "peg_rolls_under_lateral_correction": "lateral correction while gripped rolls the peg (tilt 3.6 -> 53 -> 90 deg, object dropped): the pinch contact on a 10 mm cylinder resists torque only by friction"
+ },
+ "expert_status": {
+  "approach": "OK",
+  "grasp": "OK (held=True)",
+  "lift": "OK",
+  "over_hole": "OK to ~7 mm",
+  "insert": "BLOCKED (contact-rich alignment/rolling)"
+ }
 }

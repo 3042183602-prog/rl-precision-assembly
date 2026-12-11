@@ -63,6 +63,10 @@ IK_TOL_ROT = 2.0e-3
 
 #: measured in the M2.2 scene: the lowest pad point is 30.0 mm below the TCP (results/z28_geometry.json)
 PAD_BELOW_TCP_M = 0.0300
+#: M2.8 the peg is longer than M2.2's 50 mm; see the note in __init__
+PEG_LENGTH_M = 0.120
+#: bore diameter used by M2.8 (loose clearance fit for a 10 mm peg)
+HOLE_DIAMETER_M = 0.013
 #: measured jaw opening with the fingers at q = 0 (fully open)
 JAW_OPENING0_M = 0.0763
 
@@ -100,11 +104,40 @@ class Z28PegHoleEnv(gym.Env):
     """Peg-in-hole over the M2.2 table scene, 7-D action, fixed base, torso raised at reset."""
 
     def __init__(self, control_dt: float = CONTROL_DT, torso: Tuple[float, float, float] = (0.20, 0.35, 0.6),
-                 domain_randomisation: bool = True, render_mode: Optional[str] = None):
+                 domain_randomisation: bool = True, render_mode: Optional[str] = None,
+                 peg_mode: str = "lying", peg_length_m: float = PEG_LENGTH_M,
+                 hole_diameter_m: float = HOLE_DIAMETER_M):
         super().__init__()
         if not SCENE.exists():
             raise FileNotFoundError(SCENE)
-        spec = mujoco.MjSpec.from_file(str(SCENE))       # never written back
+        spec = mujoco.MjSpec.from_file(str(SCENE))       # never written back to disk
+        # M2.8: the peg is lengthened IN MEMORY.  MEASURED reason: the two-finger gripper's lowest
+        # point sits 62.6 mm below the TCP once the peg is turned downwards, so a 50 mm peg
+        # (M2.2's length) can never protrude past the fingers and never reaches the bore - which is
+        # exactly why the M2.2 demo needed a weld.  A 120 mm peg protrudes ~57 mm past the fingers,
+        # which leaves the 20 mm hole depth as the binding limit instead of the gripper.
+        for geom in spec.geoms:
+            if geom.name == "peg_peg_cylinder":
+                geom.size = [0.005, 0.5 * float(peg_length_m), 0.0]
+        # M2.8: the bore is widened IN MEMORY to a loose clearance fit.  The M2.2 scene has a
+        # 10.5 mm bore for a 10 mm peg = 0.25 mm radial clearance, which a position-controlled arm
+        # cannot hit reliably (measured: a 2.4 mm residual xy error leaves the peg tip standing on
+        # the plate ring).  The bore walls are 32 boxes placed on a circle about the hole centre,
+        # so the radius is scaled about that centre; the plate ring and the table are untouched.
+        self.hole_diameter = float(hole_diameter_m)
+        wall_geoms = [g for g in spec.geoms if (g.name or "").startswith("hole_wall_")]
+        if wall_geoms:
+            import math as _math
+            radii = [_math.hypot(float(g.pos[0]), float(g.pos[1])) for g in wall_geoms]
+            r_old = float(np.mean(radii))
+            r_new = 0.5 * self.hole_diameter + 0.003043384   # box half width of the wall segments
+            scale = r_new / max(r_old, 1e-6)
+            for g in wall_geoms:
+                g.pos = [float(g.pos[0]) * scale, float(g.pos[1]) * scale, float(g.pos[2])]
+            self.hole_radius_measured = 0.5 * self.hole_diameter
+        else:
+            self.hole_radius_measured = 0.00525
+        self.peg_length = float(peg_length_m)
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
         m, d = self.model, self.data
@@ -115,6 +148,14 @@ class Z28PegHoleEnv(gym.Env):
         self.control_dt = float(control_dt)
         self.n_substeps = max(1, int(round(self.control_dt / float(m.opt.timestep))))
         self.torso = tuple(float(v) for v in torso)
+        #: "upright" = the peg STANDS on the table (a real feeder pose; M2.8 default).
+        #: "lying"   = the original M2.2 pose (axis along +x).  MEASURED: with the peg lying, any
+        #:             insertion requires rotating the tool 90 deg about y, which this arm cannot
+        #:             do at the peg's location (-30 deg already saturates the joints with margin
+        #:             0.000 rad; 12 torso configurations tested, see results/z28_geometry.json).
+        if peg_mode not in ("upright", "lying"):
+            raise ValueError("peg_mode must be 'upright' or 'lying'")
+        self.peg_mode = str(peg_mode)
 
         # ---- joints / actuators
         ARM_NAMES = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow",
@@ -154,6 +195,9 @@ class Z28PegHoleEnv(gym.Env):
         self.hole_xy = np.array([0.640, -0.180])
         self.table_top_z = 0.360
 
+        mujoco.mj_forward(m, d)
+        self._measure_pads()
+
         self.action_space = spaces.Box(-1.0, 1.0, shape=(7,), dtype=np.float32)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(OBS_DIM,), dtype=np.float32)
 
@@ -163,11 +207,58 @@ class Z28PegHoleEnv(gym.Env):
         self._finger_cmd = np.zeros(2)
         self.reset(seed=0)
 
+    # ------------------------------------------------------------------ pad geometry
+    def _measure_pads(self) -> None:
+        """Jaw opening and pad extents, measured from the finger MESH vertices in the TCP frame.
+
+        Same construction as the Z1 environment: the finger meshes live in the wrist body frame, the
+        TCP is the wrist origin + TOOL_OFFSET along the body x axis, so the measurement is
+        pose-independent.  This is the quantity that limits how deep the peg can be inserted: the
+        lowest pad point must stay above the hole plate.
+        """
+        m, d = self.model, self.data
+        wrist = int(m.body("item_1/right_wrist_pitch_link").id)
+        p_w = np.asarray(d.xpos[wrist], float)
+        R_w = np.asarray(d.xmat[wrist], float).reshape(3, 3)
+        pts = {}
+        for side, name in (("left", "item_1/right_jaw_left_finger_link"),
+                           ("right", "item_1/right_jaw_right_finger_link")):
+            body = int(m.body(name).id)
+            chunks = []
+            for g in range(m.ngeom):
+                if int(m.geom_bodyid[g]) != body:
+                    continue
+                gt = int(m.geom_type[g])
+                if gt == int(mujoco.mjtGeom.mjGEOM_MESH):
+                    mid = int(m.geom_dataid[g])
+                    a0, n = int(m.mesh_vertadr[mid]), int(m.mesh_vertnum[mid])
+                    v = np.asarray(m.mesh_vert[a0:a0 + n], float)
+                else:
+                    abb = np.asarray(m.geom_aabb[g], float)
+                    c, h = abb[:3], abb[3:]
+                    v = np.array([[c[0] + sx * h[0], c[1] + sy * h[1], c[2] + sz * h[2]]
+                                  for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
+                Rg = np.asarray(d.geom_xmat[g], float).reshape(3, 3)
+                pg = np.asarray(d.geom_xpos[g], float)
+                chunks.append((v @ Rg.T + pg - p_w) @ R_w)
+            pts[side] = np.concatenate(chunks, 0) - np.array([TOOL_OFFSET, 0.0, 0.0])
+        self.pad_x_min = float(min(pts["left"][:, 0].min(), pts["right"][:, 0].min()))
+        self.pad_x_max = float(max(pts["left"][:, 0].max(), pts["right"][:, 0].max()))
+        self.pad_centre_x = 0.5 * (self.pad_x_max + self.pad_x_min)
+        self.pad_half_z = float(max(abs(pts["left"][:, 2]).max(), abs(pts["right"][:, 2]).max()))
+        self.pad_below_tcp = float(-min(pts["left"][:, 2].min(), pts["right"][:, 2].min()))
+        self.pad_lateral_y = float(max(pts["left"][:, 1].max(), pts["right"][:, 1].max()))
+        self.left_inner_y = float(pts["left"][:, 1].min())
+        self.right_inner_y = float(pts["right"][:, 1].max())
+        self.jaw_opening0_measured = self.left_inner_y - self.right_inner_y
+        if self.jaw_opening0_measured <= 0:
+            raise RuntimeError("measured jaw opening is not positive")
+
     # ------------------------------------------------------------------ helpers
     def jaw_opening(self) -> float:
         ql = float(self.data.qpos[self.finger_qadr[0]])
         qr = float(self.data.qpos[self.finger_qadr[1]])
-        return JAW_OPENING0_M + ql - qr
+        return float(getattr(self, 'jaw_opening0_measured', JAW_OPENING0_M)) + ql - qr
 
     def peg_pos(self) -> np.ndarray:
         return np.asarray(self.data.qpos[self.peg_qadr:self.peg_qadr + 3], dtype=float).copy()
@@ -186,7 +277,9 @@ class Z28PegHoleEnv(gym.Env):
         R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                       [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
                       [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
-        return R[:, 0]
+        # A MuJoCo cylinder's axis is its body-local +z, so the world axis is always R[:, 2]:
+        # upright -> (0,0,1) (tilt 0 deg), the M2.2 lying pose -> (1,0,0) (tilt 90 deg).
+        return R[:, 2]
 
     def insertion_depth(self) -> float:
         """Measured insertion: how far the peg tip is below the hole-plate top, 0 if outside the bore."""
@@ -219,23 +312,31 @@ class Z28PegHoleEnv(gym.Env):
         # torso: raise the robot to working height (daogui lift) and yaw/pitch towards the table
         d.qpos[self.torso_qadr] = np.array(self.torso, dtype=float)
         d.ctrl[self.torso_ctrl] = np.array(self.torso, dtype=float)
-        # peg: randomise the lying pose a little (position along the table + yaw about z)
+        # peg: upright (default) or lying (M2.2 pose), with a small reset-time jitter
         rand = float(options.get("peg_jitter", 1.0)) if self.domain_randomisation else 0.0
-        dxy = self._rng.uniform(-0.02, 0.02, size=2) * rand
-        dyaw = float(self._rng.uniform(-0.15, 0.15)) * rand
-        d.qpos[self.peg_qadr + 0] = 0.640 + dxy[0]
-        d.qpos[self.peg_qadr + 1] = 0.020 + dxy[1]
-        d.qpos[self.peg_qadr + 2] = 0.3655
-        half = 0.5 * dyaw
-        # lying along +x, rotated by dyaw about z:  q = q_y(90deg) then q_z(dyaw)
-        qy = np.array([math.cos(math.pi / 4), 0.0, math.sin(math.pi / 4), 0.0])
-        qz = np.array([math.cos(half), 0.0, 0.0, math.sin(half)])
-        w1, x1, y1, z1 = qz
-        w2, x2, y2, z2 = qy
-        d.qpos[self.peg_qadr + 3] = w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2
-        d.qpos[self.peg_qadr + 4] = w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2
-        d.qpos[self.peg_qadr + 5] = w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2
-        d.qpos[self.peg_qadr + 6] = w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2
+        dxy = self._rng.uniform(-0.015, 0.015, size=2) * rand
+        if self.peg_mode == "upright":
+            dyaw = float(self._rng.uniform(-0.30, 0.30)) * rand
+            d.qpos[self.peg_qadr + 0] = 0.640 + dxy[0]
+            d.qpos[self.peg_qadr + 1] = 0.020 + dxy[1]
+            # axis vertical: the peg stands on its flat end on the table top
+            d.qpos[self.peg_qadr + 2] = self.table_top_z + self.peg_half_len + 0.0005
+            q = np.array([math.cos(0.5 * dyaw), 0.0, 0.0, math.sin(0.5 * dyaw)])
+        else:
+            dyaw = float(self._rng.uniform(-0.15, 0.15)) * rand
+            d.qpos[self.peg_qadr + 0] = 0.640 + dxy[0]
+            d.qpos[self.peg_qadr + 1] = 0.020 + dxy[1]
+            d.qpos[self.peg_qadr + 2] = 0.3655  # radius 5 mm above the table top
+            half = 0.5 * dyaw
+            qy = np.array([math.cos(math.pi / 4), 0.0, math.sin(math.pi / 4), 0.0])
+            qz = np.array([math.cos(half), 0.0, 0.0, math.sin(half)])
+            w1, x1, y1, z1 = qz
+            w2, x2, y2, z2 = qy
+            q = np.array([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+                          w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+                          w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                          w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2])
+        d.qpos[self.peg_qadr + 3:self.peg_qadr + 7] = q
         mujoco.mj_forward(m, d)
         # arm: park above the peg, jaws open
         self.peg_start = self.peg_pos()
