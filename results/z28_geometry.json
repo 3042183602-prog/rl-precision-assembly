@@ -1,0 +1,61 @@
+{
+ "scene": "{'reset_ik_error_mm': 0.04567196948552338, 'reset_margin_rad': 0.39376511644586004, 'torso': [0.2, 0.35, 0.6], 'peg_start': [0.64, 0.02, 0.3655]}",
+ "measured": {
+  "table_top_z_m": 0.36,
+  "hole_plate_top_z_m": 0.39,
+  "hole_floor_z_m": 0.37,
+  "hole_diameter_m": 0.0105,
+  "peg_diameter_m": 0.01,
+  "peg_length_m": 0.05,
+  "hole_xy": [
+   0.64,
+   -0.18
+  ],
+  "peg_initial_xy": [
+   0.64,
+   0.02
+  ],
+  "pad_lowest_point_below_tcp_m": 0.03,
+  "jaw_opening_open_m": 0.0763,
+  "torso_joints": {
+   "daogui_lift_m": [
+    0.0,
+    0.8
+   ],
+   "body_pitch_rad": [
+    -0.052,
+    1.309
+   ],
+   "body_yaw_rad": [
+    -1.047,
+    1.047
+   ]
+  },
+  "torso_used_at_reset": [
+   0.2,
+   0.35,
+   0.6
+  ],
+  "reset_tcp": [
+   0.54,
+   0.02,
+   0.51
+  ],
+  "reset_ik_error_mm": 0.04567196948552338,
+  "reset_joint_margin_rad": 0.39376511644586004
+ },
+ "insertion_ceiling_mm_vs_grip_offset": {
+  "grip_0mm_from_top": 20.0,
+  "grip_5mm_from_top": 15.0,
+  "grip_10mm_from_top": 10.0,
+  "grip_25mm_from_top": -5.0
+ },
+ "criterion_used": {
+  "insert_depth_min_mm": 0.012,
+  "axis_max_deg": 10.0,
+  "xy_tol_mm": 3.0,
+  "must_release": true,
+  "settle_steps": 5
+ },
+ "obs_dim": 43
+}
