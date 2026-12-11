@@ -735,8 +735,15 @@ def reward_v4_seq(f: Mapping[str, Any], params: Any = R4) -> Tuple[float, Dict[s
     if phase == 2:
         if goal_dist > tol_xy:
             descend = max(0.0, z_dist_prev - z_dist)
-            terms["r_invalid_descent"] = -float(_dc(p, "w_invalid_descent", 10.0)) * float(
-                np.clip(descend / float(_dc(p, "invalid_descent_scale_m", 0.010)), 0.0, 5.0))
+            # MEASURED (M2.6F P1): in the lowering curriculum the object starts INSIDE the goal
+            # tolerance, so this penalty is only ever paid after the policy has already drifted
+            # out - and then it pays for NOT descending, which taught the measured "climb away"
+            # behaviour (a[2] saturating at +1 in every step).  The penalty therefore applies to
+            # the FULL TASK only (where descending while misaligned really is a failure); in a
+            # sub-skill curriculum the XY potential (active in every phase) is the recovery signal.
+            if int(f["curriculum_kind_id"]) == 0:
+                terms["r_invalid_descent"] = -float(_dc(p, "w_invalid_descent", 10.0)) * float(
+                    np.clip(descend / float(_dc(p, "invalid_descent_scale_m", 0.010)), 0.0, 5.0))
         elif not on_pad:
             terms["r_z_lower"] = float(_dc(p, "w_z_lower", 30.0)) * float(
                 np.clip(z_dist_prev - z_dist,

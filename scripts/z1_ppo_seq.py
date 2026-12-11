@@ -31,6 +31,7 @@ from typing import Any, Dict, List, Optional, Sequence, TypeVar
 
 import numpy as np
 import torch as th
+import gymnasium as gym
 from gymnasium import spaces
 from torch.nn import functional as F
 from stable_baselines3 import PPO
@@ -57,6 +58,21 @@ VALUE_FIRST_WEIGHT = "mlp_extractor.value_net.0.weight"
 _FIRST_WEIGHTS = (POLICY_FIRST_WEIGHT, VALUE_FIRST_WEIGHT)
 
 SelfPPOSeq = TypeVar("SelfPPOSeq", bound="PPOSeq")
+
+
+class _DummySeqEnv(gym.Env):
+    """Minimal 46-D / 7-D env used only to CONSTRUCT a policy for evaluation."""
+
+    def __init__(self) -> None:
+        self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(OBS_DIM_SEQ,),
+                                                dtype=np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, shape=(ACTION_DIM,), dtype=np.float32)
+
+    def reset(self, **kwargs):
+        return np.zeros(OBS_DIM_SEQ, dtype=np.float32), {}
+
+    def step(self, action):
+        return (np.zeros(OBS_DIM_SEQ, dtype=np.float32), 0.0, True, False, {})
 
 
 def analytic_kl(
@@ -149,6 +165,49 @@ class PPOSeq(PPO):
             force_reset=force_reset,
             **kwargs,
         )
+        model._move_reference_bank_to_device()
+        return model
+
+    @classmethod
+    def load_compatible(
+        cls: type[SelfPPOSeq],
+        path: Any,
+        env: Optional[GymEnv] = None,
+        device: th.device | str = "cpu",
+        policy_class: Optional[Any] = None,
+        extra_keys: Sequence[str] = ("phase_bias", "position_bias"),
+        **policy_kwargs: Any,
+    ) -> SelfPPOSeq:
+        """Load a checkpoint into a possibly extended policy class, tolerating new parameters.
+
+        M2.6F adds the phase-conditioned POSITION bias to the policy.  Checkpoints written before
+        it (M2.6C/D/E) do not contain that tensor, so a strict state-dict load fails.  This loader
+        builds the model with the requested policy class and copies the stored tensors with
+        strict=False, accepting ONLY missing keys named in extra_keys (they keep their zero
+        initialisation); any other mismatch raises.  The result is the old policy plus
+        zero-initialised new parameters, i.e. numerically identical behaviour.
+        """
+        from stable_baselines3.common.save_util import load_from_zip_file
+
+        if policy_class is None:
+            return cls.load(str(path), env=env, device=device, custom_objects={"kl_coef": 0.0})
+        data, params, _ = load_from_zip_file(
+            str(path), device=device, print_system_info=False,
+            custom_objects={"kl_coef": 0.0, "policy_class": policy_class})
+        net_arch = policy_kwargs.pop("net_arch", [256, 256])
+        if env is None:
+            from stable_baselines3.common.vec_env import DummyVecEnv
+            env = DummyVecEnv([lambda: _DummySeqEnv()])
+        model = cls(policy_class, env, device=device, verbose=0, n_steps=1024, batch_size=256,
+                    n_epochs=10, gamma=0.99, gae_lambda=0.95, clip_range=0.2, ent_coef=0.003,
+                    learning_rate=1.0e-4, policy_kwargs={"net_arch": net_arch})
+        state = params.get("policy", params)
+        missing, unexpected = model.policy.load_state_dict(state, strict=False)
+        bad = [k for k in missing if not any(key in k for key in extra_keys)]
+        if bad or unexpected:
+            raise RuntimeError("state-dict mismatch: missing=%s unexpected=%s" % (bad, unexpected))
+        model.num_timesteps = int(data.get("num_timesteps", 0))
+        model._n_updates = int(data.get("_n_updates", 0))
         model._move_reference_bank_to_device()
         return model
 
@@ -769,11 +828,17 @@ class PhaseGripperPolicy(ActorCriticPolicy):
         phase_dim: int = PHASE_DIM,
         gripper_action_index: int = GRIPPER_DIM,
         phase_bias_init: float = 0.0,
+        position_action_dims: tuple = (0, 1, 2),
+        position_bias_init: float = 0.0,
+        clip_position_mean: bool = False,
         **kwargs: Any,
     ) -> None:
         phase_dim = int(phase_dim)
         gripper_action_index = int(gripper_action_index)
         phase_bias_init = float(phase_bias_init)
+        position_action_dims = tuple(int(d) for d in position_action_dims)
+        position_bias_init = float(position_bias_init)
+        clip_position_mean = bool(clip_position_mean)
         if phase_dim <= 0:
             raise ValueError("phase_dim must be positive")
         if gripper_action_index < 0:
@@ -806,6 +871,14 @@ class PhaseGripperPolicy(ActorCriticPolicy):
         self.phase_dim = phase_dim
         self.gripper_action_index = gripper_action_index
         self.phase_bias_init = phase_bias_init
+        self.position_action_dims = position_action_dims
+        self.position_bias_init = position_bias_init
+        self.clip_position_mean = clip_position_mean
+        for dim in self.position_action_dims:
+            if dim < 0 or dim >= n_actions:
+                raise ValueError(f"position_action_dims entry {dim} is outside the action space")
+            if dim == self.gripper_action_index:
+                raise ValueError("the gripper dimension cannot also receive the position bias")
         self.phase_bias = nn.Parameter(
             th.full(
                 (self.phase_dim,),
@@ -814,9 +887,22 @@ class PhaseGripperPolicy(ActorCriticPolicy):
                 device=self.device,
             )
         )
-        # _build() created the optimizer before this parameter existed, so register it
-        # explicitly.  Otherwise the "learned" bias would never be updated by PPO.
-        self.optimizer.add_param_group({"params": [self.phase_bias]})
+        # M2.6F: phase-conditioned bias on the POSITION action dimensions,
+        #   delta_a_pos = B^T phi_phase,  B of shape (phase_dim, n_position_dims).
+        # Zero-initialised, so the deterministic action MEAN of the inherited checkpoint is
+        # reproduced exactly (unit-tested).  The bias enters the DiagGaussian MEAN, so rollout,
+        # sampling, log-probability, PPO ratio, entropy and the update all use one distribution.
+        self.position_bias = nn.Parameter(
+            th.full(
+                (self.phase_dim, len(self.position_action_dims)),
+                self.position_bias_init,
+                dtype=th.float32,
+                device=self.device,
+            )
+        )
+        # _build() created the optimizer before these parameters existed, so register them
+        # explicitly.  Otherwise the "learned" biases would never be updated by PPO.
+        self.optimizer.add_param_group({"params": [self.phase_bias, self.position_bias]})
 
     def _get_constructor_parameters(self) -> dict[str, Any]:
         """Keep the phase-gripper configuration in standalone policy checkpoints."""
@@ -825,6 +911,9 @@ class PhaseGripperPolicy(ActorCriticPolicy):
             phase_dim=self.phase_dim,
             gripper_action_index=self.gripper_action_index,
             phase_bias_init=self.phase_bias_init,
+            position_action_dims=self.position_action_dims,
+            position_bias_init=self.position_bias_init,
+            clip_position_mean=self.clip_position_mean,
         )
         return data
 
@@ -841,14 +930,52 @@ class PhaseGripperPolicy(ActorCriticPolicy):
         )
         return (phase_block * self.phase_bias).sum(dim=-1)
 
+    def _position_bias_delta(self, obs: Any) -> th.Tensor:
+        """Per-row phase-conditioned bias for the position dimensions, shape (n, k)."""
+        if isinstance(obs, dict):
+            obs = obs["observation"]
+        if not isinstance(obs, th.Tensor):
+            obs = th.as_tensor(
+                np.asarray(obs), dtype=self.position_bias.dtype, device=self.position_bias.device
+            )
+        phase_block = obs[..., -self.phase_dim:].to(
+            dtype=self.position_bias.dtype, device=self.position_bias.device
+        )
+        return phase_block @ self.position_bias
+
     def _apply_phase_bias(
         self, mean_actions: th.Tensor, obs: Any
     ) -> th.Tensor:
-        """Add the phase bias to the gripper mean, leaving the other six dims untouched."""
+        """Add the phase-conditioned biases to the MEAN of the action distribution.
+
+        The gripper dimension receives phase_bias, the position dimensions receive
+        position_bias, every other dimension is untouched.  It is applied inside
+        _distribution_from_latent(), so action selection, sampling, log-probability, the PPO
+        ratio and the entropy are all computed from the SAME biased DiagGaussian.
+        """
         delta = self._phase_bias_delta(obs)
+        pos_delta = self._position_bias_delta(obs)
         bias = th.zeros_like(mean_actions)
         bias[:, self.gripper_action_index] = delta
-        return mean_actions + bias
+        index = th.as_tensor(list(self.position_action_dims), device=mean_actions.device)
+        bias = bias.index_copy(1, index, pos_delta.to(mean_actions.dtype))
+        biased = mean_actions + bias
+        if self.clip_position_mean:
+            # OFF by default: with the flag off the initial policy is bit-identical to the
+            # inherited checkpoint (the equivalence requirement).  Turned ON for the M2.6F repair
+            # runs only, where the measured pathology below makes it necessary.
+            # MEASURED defect (M2.6F P1, 97 updates): with the inherited mean at a[2] ~ +2.1 and
+            # sigma_pos = 1.5, EVERY sampled a[2] clips to +1.  PPO's mean gradient is
+            # A * (a - mu) / sigma^2, so a negative advantage on an action that always clips to +1
+            # pushes mu FURTHER UP (measured: mu_a2 +2.1 -> +3.8, saturation 0.79 -> 0.98).  Keeping
+            # the position mean inside the action box removes that sign pathology: the samples keep
+            # both signs, so the gradient carries the right direction.  The gripper dimension is
+            # left untouched (its mapping is u = (1 - a)/2 and it was already fixed by the
+            # phase bias + exploration).
+            pos_index = th.as_tensor(list(self.position_action_dims), device=biased.device)
+            clipped_values = th.clamp(biased.index_select(1, pos_index), -1.0, 1.0)
+            biased = biased.index_copy(1, pos_index, clipped_values)
+        return biased
 
     def _distribution_from_latent(
         self, latent_pi: th.Tensor, obs: Any
@@ -906,6 +1033,23 @@ class PhaseGripperPolicy(ActorCriticPolicy):
             raise ValueError("std must be finite and strictly positive")
         with th.no_grad():
             self.log_std[self.gripper_action_index] = _math.log(std)
+
+    def set_position_exploration(self, std: float) -> None:
+        """Set only the POSITION log-std entries to log(std); other dimensions untouched.
+
+        log_std is a logarithmic parameterisation, so the value written is log(std)
+        (log(1.5) = 0.4055), never std itself.
+        """
+        std = float(std)
+        if not np.isfinite(std) or std <= 0.0:
+            raise ValueError("std must be finite and strictly positive")
+        with th.no_grad():
+            for dim in self.position_action_dims:
+                self.log_std[dim] = _math.log(std)
+
+    def position_phase_bias(self) -> list:
+        """Current (phase_dim, n_position_dims) position bias, for logging."""
+        return self.position_bias.detach().cpu().numpy().round(6).tolist()
 
     def gripper_phase_bias(self) -> Dict[str, float]:
         """Return the current phase bias values as a small logging dictionary."""

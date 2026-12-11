@@ -1,0 +1,81 @@
+{
+ "tag": "ppo_seq_m26f_p1fix",
+ "seed": 0,
+ "created_utc": "2026-12-11T04:38:34+00:00",
+ "init_policy_46": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1fix/init_policy_46.zip",
+ "init_policy_46_sha256": "0e8163fedebc575ada8123cb9f8cfc9fbebee4324dfa92e2ece91674f296c8d3",
+ "stage3_reference": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+ "stage3_reference_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+ "reward_version": "r3-seq",
+ "observation_dim": 46,
+ "action_dim": 7,
+ "phase_conditioning": true,
+ "curriculum": [
+  {
+   "stage": "P1_fix",
+   "steps": 15000,
+   "weights": {
+    "grasp_lower": 1.0
+   },
+   "learning_rate": 0.00015,
+   "kl_coef": 0.0,
+   "note": "P1 repair: lower LR once the bias has moved"
+  }
+ ],
+ "ppo": {
+  "n_steps": 256,
+  "batch_size": 128,
+  "n_epochs": 10,
+  "gamma": 0.99,
+  "device": "cpu"
+ },
+ "reference_bank": {
+  "n": 785,
+  "episodes": 12,
+  "stage3_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c"
+ },
+ "env_steps_total": 178688,
+ "wall_seconds": 51.100693464279175,
+ "best": {
+  "score": [
+   0,
+   -74.1407147601473,
+   -51.613974839503555
+  ],
+  "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1fix/model_ppo_seq_m26f_p1fix_P1_fix_u030.zip"
+ },
+ "candidates": [
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1fix/model_ppo_seq_m26f_p1fix_P1_fix_u030.zip",
+   "stage": "P1_fix",
+   "env_steps": 171520,
+   "score": [
+    0,
+    -74.1407147601473,
+    -51.613974839503555
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 74.1407147601473,
+   "z_error_mm_mean": 51.613974839503555
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1fix/model_ppo_seq_m26f_p1fix_P1_fix_u058.zip",
+   "stage": "P1_fix",
+   "env_steps": 178688,
+   "score": [
+    0,
+    -230.64517993838075,
+    -65.68289884047917
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 230.64517993838075,
+   "z_error_mm_mean": 65.68289884047917
+  }
+ ]
+}

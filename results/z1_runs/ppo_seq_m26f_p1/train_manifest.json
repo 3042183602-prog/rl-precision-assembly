@@ -1,0 +1,97 @@
+{
+ "tag": "ppo_seq_m26f_p1",
+ "seed": 0,
+ "created_utc": "2026-12-11T04:33:53+00:00",
+ "init_policy_46": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1/init_policy_46.zip",
+ "init_policy_46_sha256": "309091ccb1deca26ce79d688b11aad1327a60432455826e3bf09f8035a5ba5a2",
+ "stage3_reference": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+ "stage3_reference_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+ "reward_version": "r3-seq",
+ "observation_dim": 46,
+ "action_dim": 7,
+ "phase_conditioning": true,
+ "curriculum": [
+  {
+   "stage": "P1_position_bias",
+   "steps": 25000,
+   "weights": {
+    "grasp_lower": 1.0
+   },
+   "learning_rate": 0.0003,
+   "kl_coef": 0.0,
+   "note": "100 % lowering resets, position bias, no KL anchor"
+  }
+ ],
+ "ppo": {
+  "n_steps": 256,
+  "batch_size": 128,
+  "n_epochs": 10,
+  "gamma": 0.99,
+  "device": "cpu"
+ },
+ "reference_bank": {
+  "n": 785,
+  "episodes": 12,
+  "stage3_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c"
+ },
+ "env_steps_total": 178432,
+ "wall_seconds": 90.22984504699707,
+ "best": {
+  "score": [
+   0,
+   -119.61676511775411,
+   -49.309375500478055
+  ],
+  "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1/model_ppo_seq_m26f_p1_P1_position_bias_u040.zip"
+ },
+ "candidates": [
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1/model_ppo_seq_m26f_p1_P1_position_bias_u040.zip",
+   "stage": "P1_position_bias",
+   "env_steps": 163840,
+   "score": [
+    0,
+    -119.61676511775411,
+    -49.309375500478055
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 119.61676511775411,
+   "z_error_mm_mean": 49.309375500478055
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1/model_ppo_seq_m26f_p1_P1_position_bias_u080.zip",
+   "stage": "P1_position_bias",
+   "env_steps": 174080,
+   "score": [
+    0,
+    -184.40758563656627,
+    -64.41488656783294
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 184.40758563656627,
+   "z_error_mm_mean": 64.41488656783294
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26f_p1/model_ppo_seq_m26f_p1_P1_position_bias_u097.zip",
+   "stage": "P1_position_bias",
+   "env_steps": 178432,
+   "score": [
+    0,
+    -135.67380165216204,
+    -49.26601103774044
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 135.67380165216204,
+   "z_error_mm_mean": 49.26601103774044
+  }
+ ]
+}

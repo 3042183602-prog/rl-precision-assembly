@@ -114,6 +114,11 @@ class EpisodeStats(gym.Wrapper):
             "z_error_mm": 0.0, "on_goal_pad_seen": False,
             "phase_visits": [0, 0, 0, 0], "grip_steps": 0, "grip_frac": 0.0,
             "release_bonus": 0.0, "curriculum_bonus": 0.0,
+            # M2.6F: the lowering-stop behaviour must be measured, not assumed
+            "contact_steps": 0, "first_contact_z_rel_mm": None,
+            "post_contact_descent_mm": 0.0, "final_speed_mps": 0.0,
+            "stopped_after_contact": False, "final_z_rel_mm": 0.0,
+            "max_depth_mm": 0.0,
         }
         if "curriculum_state" in info:
             self.episode["curriculum_state"] = info["curriculum_state"]
@@ -134,6 +139,17 @@ class EpisodeStats(gym.Wrapper):
         ep["grasped"] = ep["grasped"] or bool(info["both_pads_contact"])
         ep["grip_steps"] += int(bool(info["both_pads_contact"]))
         ep["phase_visits"][int(info["phase"])] += 1
+        z_rel_mm = 1000.0 * (float(info["obj_pos"][2]) - self.env.goal_rest_z)
+        ep["final_z_rel_mm"] = z_rel_mm
+        ep["final_speed_mps"] = float(info["object_speed_mps"])
+        ep["max_depth_mm"] = max(ep["max_depth_mm"], -z_rel_mm)
+        if bool(info["on_goal_pad"]):
+            ep["contact_steps"] += 1
+            if ep["first_contact_z_rel_mm"] is None:
+                ep["first_contact_z_rel_mm"] = z_rel_mm
+            # how far did the object keep sinking AFTER the first contact (the measured failure)
+            ep["post_contact_descent_mm"] = max(ep["post_contact_descent_mm"],
+                                                ep["first_contact_z_rel_mm"] - z_rel_mm)
         terms = info.get("terms", {})
         ep["release_bonus"] += float(terms.get("release_bonus", 0.0))
         ep["curriculum_bonus"] += float(terms.get("curriculum_bonus", 0.0))
@@ -149,6 +165,9 @@ class EpisodeStats(gym.Wrapper):
             ep["failure"] = info.get("failure")
             ep["terminal_conditions"] = info.get("terminal_conditions")
             ep["grip_frac"] = ep["grip_steps"] / max(1, ep["steps"])
+            ep["stopped_after_contact"] = bool(
+                ep["contact_steps"] > 0 and ep["post_contact_descent_mm"] < 15.0
+                and abs(ep["final_z_rel_mm"]) <= 20.0)
             self.episodes.append(dict(ep))
         return obs, rew, term, trunc, info
 
@@ -251,14 +270,37 @@ class TrainingLogCallback(BaseCallback):
         def mean(key: str) -> float:
             return float(np.mean([w[key] for w in window])) if window else 0.0
 
-        obs = np.asarray(model._last_obs, dtype=np.float32).reshape(1, -1)
+        # M2.6F: action-level diagnostics on the observations of the rollout that was just
+        # consumed, so action saturation is visible per dimension and per update.
         try:
-            diag = model.get_action_diagnostics(obs)
-            grip_mean = float(np.asarray(diag["gripper_mean"]).reshape(-1)[0])
+            buf_obs = np.asarray(model.rollout_buffer.observations, dtype=np.float32)
+            buf_obs = buf_obs.reshape(-1, buf_obs.shape[-1])[:256]
+            diag = model.get_action_diagnostics(buf_obs)
+            act_mean = np.asarray(diag["mean"]).reshape(buf_obs.shape[0], -1)
+            sampled = np.asarray(diag["sampled_action"]).reshape(act_mean.shape)
+            clipped = np.asarray(diag["clipped_action"]).reshape(act_mean.shape)
+            grip_mean = float(act_mean[:, 6].mean())
             grip_std = float(np.asarray(diag["gripper_std"]).reshape(-1)[0])
             grip_logstd = float(np.asarray(diag["gripper_log_std"]).reshape(-1)[0])
-        except Exception:
+            act = {}
+            for dim in range(act_mean.shape[1]):
+                act["a%d_mean" % dim] = float(act_mean[:, dim].mean())
+                act["a%d_sampled_mean" % dim] = float(sampled[:, dim].mean())
+                act["a%d_sat_frac" % dim] = float(np.mean(np.abs(sampled[:, dim]) >= 0.999))
+                act["a%d_clip_frac" % dim] = float(np.mean(np.abs(sampled[:, dim]) > 1.0))
+            pos_bias = model.policy.position_phase_bias() if hasattr(
+                model.policy, "position_phase_bias") else [[0.0] * 3] * 4
+            for phase in range(len(pos_bias)):
+                for k in range(len(pos_bias[phase])):
+                    act["posbias_ph%d_d%d" % (phase, k)] = float(pos_bias[phase][k])
+            for key, value in (model.policy.gripper_phase_bias().items()
+                               if hasattr(model.policy, "gripper_phase_bias") else []):
+                act["gripbias_%s" % key] = float(value)
+            act["pos_log_std0"] = float(model.policy.log_std[0].detach().cpu())
+        except Exception as exc:                      # diagnostics must never break training
+            print("[diag] failed: %s" % (exc,))
             grip_mean = grip_std = grip_logstd = float("nan")
+            act = {}
         recent = self.episode_rows[-20:]
         self.update_rows.append({
             "tag": self.tag, "env_steps": int(model.num_timesteps),
@@ -284,6 +326,7 @@ class TrainingLogCallback(BaseCallback):
             "ep_return_mean": float(np.mean([e["return"] for e in recent])) if recent else 0.0,
             "ep_grip_frac": float(np.mean([e["grip_frac"] for e in recent])) if recent else 0.0,
             "wall_seconds": time.time() - self.start_wall,
+            **act,
         })
 
 
@@ -371,25 +414,29 @@ def default_schedule() -> List[CurriculumSchedule]:
     ]
 
 
-def _build_with_policy(policy_cls, init46: Path, vec_env):
+def _build_with_policy(policy_cls, init46: Path, vec_env, policy_kwargs=None):
     """Build a PPOSeq whose policy is policy_cls, with the inherited weights loaded on top.
 
     The extra parameters of the custom policy (the phase bias) are zero-initialised, so the
     resulting policy is numerically identical to the checkpoint.  Only those extra keys may be
     missing when the state dict is loaded - anything else missing is an error.
     """
+    extra = dict(policy_kwargs or {})
     model = PPOSeq(policy_cls, vec_env, device="cpu", verbose=0,
                    n_steps=1024, batch_size=256, n_epochs=10, gamma=0.99, gae_lambda=0.95,
                    clip_range=0.2, ent_coef=0.003, learning_rate=1.0e-4,
-                   policy_kwargs={"net_arch": [256, 256]})
-    src = PPOSeq.load(str(init46), device="cpu", custom_objects={"kl_coef": 0.0})
-    state = src.policy.state_dict()
+                   policy_kwargs={"net_arch": [256, 256], **extra})
+    from stable_baselines3.common.save_util import load_from_zip_file
+    src_data, src_params, _ = load_from_zip_file(str(init46), device="cpu",
+                                                print_system_info=False,
+                                                custom_objects={"kl_coef": 0.0})
+    state = src_params.get("policy", src_params)
     missing, unexpected = model.policy.load_state_dict(state, strict=False)
-    extra = [k for k in missing if "phase_bias" not in k]
+    extra = [k for k in missing if not any(key in k for key in ("phase_bias", "position_bias"))]
     if extra or unexpected:
         raise RuntimeError("state-dict mismatch: missing=%s unexpected=%s" % (extra, unexpected))
-    model.num_timesteps = int(src.num_timesteps)
-    model._n_updates = int(getattr(src, "_n_updates", 0))
+    model.num_timesteps = int(src_data.get("num_timesteps", 0))
+    model._n_updates = int(src_data.get("_n_updates", 0))
     return model
 
 
@@ -491,6 +538,62 @@ def m26e_schedule() -> List[CurriculumSchedule]:
     ]
 
 
+def p1_schedule(steps: int = 25000, lr: float = 3.0e-4) -> List[CurriculumSchedule]:
+    """M2.6F P1: 100 % lowering resets, with the phase-conditioned POSITION bias active.
+
+    Measured basis: on the lowering-reset states the inherited mean sits far outside the action
+    bounds (a[1] = -1, a[2] = +1 commanded every step) and 100 % lowering training for 20,480
+    steps did not move it.  sigma_pos = 1.5 alone cannot sample the opposite action from a mean of
+    +4 (measured P(a[2] < 0) < 1 %), so the learned position bias is the mechanism under test.
+    The KL anchor is off here: at 100 % lowering there is no approach/transport state to protect,
+    and it would fight the sub-skill.
+    """
+    return [CurriculumSchedule("P1_position_bias", int(steps), {"grasp_lower": 1.0},
+                               learning_rate=float(lr), kl_coef=0.0,
+                               note="100 % lowering resets, position bias, no KL anchor")]
+
+
+def p1fix_schedule(steps: int = 15000) -> List[CurriculumSchedule]:
+    """The single targeted repair allowed if P1 misses its gate."""
+    return [CurriculumSchedule("P1_fix", int(steps), {"grasp_lower": 1.0},
+                               learning_rate=1.5e-4, kl_coef=0.0,
+                               note="P1 repair: lower LR once the bias has moved")]
+
+
+def p2_schedule(steps: int = 25000) -> List[CurriculumSchedule]:
+    """M2.6F P2: release from real contact states, keeping the lowering skill alive."""
+    return [CurriculumSchedule("P2_release", int(steps),
+                               {"grasp_release": 0.55, "grasp_lower": 0.30, "full": 0.15},
+                               learning_rate=2.5e-4, kl_coef=0.5,
+                               note="release from verified contact + lowering revision")]
+
+
+def p3_schedule() -> List[CurriculumSchedule]:
+    """M2.6F P3: ramp the full-task share 30 % -> 60 %."""
+    return [
+        CurriculumSchedule("P3a_ramp30", 12000,
+                           {"full": 0.30, "grasp_lower": 0.25, "grasp_release": 0.30,
+                            "grasp_xy": 0.15}, learning_rate=2.0e-4, kl_coef=1.0,
+                           note="full task 30 %"),
+        CurriculumSchedule("P3b_ramp45", 12000,
+                           {"full": 0.45, "grasp_lower": 0.20, "grasp_release": 0.25,
+                            "grasp_xy": 0.10}, learning_rate=1.5e-4, kl_coef=1.5,
+                           note="full task 45 %"),
+        CurriculumSchedule("P3c_ramp60", 11000,
+                           {"full": 0.60, "grasp_lower": 0.15, "grasp_release": 0.15,
+                            "grasp_xy": 0.10}, learning_rate=1.0e-4, kl_coef=2.0,
+                           note="full task 60 %"),
+    ]
+
+
+def p4_schedule(steps: int = 15000) -> List[CurriculumSchedule]:
+    """M2.6F P4: targeted convergence on the measured P3 failure mode."""
+    return [CurriculumSchedule("P4_converge", int(steps),
+                               {"full": 0.70, "grasp_lower": 0.10, "grasp_release": 0.10,
+                                "grasp_xy": 0.10}, learning_rate=7.0e-5, kl_coef=2.5,
+                               note="full task dominates; small LR to keep what works")]
+
+
 def _sha256(path: Path) -> str:
     import hashlib
     h = hashlib.sha256()
@@ -523,6 +626,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="run only the fixed-budget S5 correction stage")
     ap.add_argument("--m26d", action="store_true", help="run the M2.6D four-stage schedule")
     ap.add_argument("--m26e", action="store_true", help="run the M2.6E three-stage schedule")
+    ap.add_argument("--p1", action="store_true", help="M2.6F P1: position bias on lowering")
+    ap.add_argument("--p1fix", action="store_true", help="M2.6F P1 targeted repair")
+    ap.add_argument("--p2", action="store_true", help="M2.6F P2: release from contact")
+    ap.add_argument("--p3", action="store_true", help="M2.6F P3: full-task ramp 30/45/60 %")
+    ap.add_argument("--p4", action="store_true", help="M2.6F P4: targeted convergence")
+    ap.add_argument("--position-std", type=float, default=0.0,
+                    help="if >0, set the POSITION action dims' exploration std (log-parametrised)")
+    ap.add_argument("--clip-position-mean", action="store_true",
+                    help="keep the position action MEAN inside [-1, 1] (M2.6F saturation repair)")
     ap.add_argument("--reward-version", default="r4-seq")
     ap.add_argument("--correction-steps", type=int, default=30720)
     ap.add_argument("--policy-class", default="stock", choices=("stock", "phase_gripper"))
@@ -566,7 +678,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             # custom policy class: rebuild with the class and load the shared weights with
             # strict=False (only the zero-initialised phase bias may be missing).  Documented
             # consequence: the Adam moments start fresh in this path.
-            model = _build_with_policy(policy_cls, source, vec_env)
+            model = _build_with_policy(
+                policy_cls, source, vec_env,
+                policy_kwargs=({"clip_position_mean": True}
+                               if args.clip_position_mean else None))
             print("[resume] optimizer state NOT restored (custom policy class path)")
     elif policy_cls is None:
         model = PPOSeq.load(str(init46), env=vec_env, device="cpu",
@@ -578,6 +693,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise RuntimeError("--gripper-std needs the phase_gripper policy")
         model.policy.set_gripper_exploration(float(args.gripper_std))
         print("[policy] gripper exploration std set to %.2f" % args.gripper_std)
+    if args.position_std and args.position_std > 0.0:
+        if not hasattr(model.policy, "set_position_exploration"):
+            raise RuntimeError("--position-std needs the phase_gripper policy (M2.6F)")
+        model.policy.set_position_exploration(float(args.position_std))
+        print("[policy] position exploration std set to %.2f (log_std = %.4f)"
+              % (args.position_std, float(np.log(float(args.position_std)))))
+        print("[policy] position bias init: %s"
+              % (model.policy.position_phase_bias(),))
     old_n_steps = int(model.n_steps)
     model.n_steps = int(args.n_steps)
     model.batch_size = int(args.batch_size)
@@ -609,7 +732,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print("[bank] %d transport observations from %d stage-3 episodes"
           % (len(bank["obs46"]), args.reference_episodes))
 
-    if args.m26e:
+    if args.p1:
+        schedules = p1_schedule()
+    elif args.p1fix:
+        schedules = p1fix_schedule()
+    elif args.p2:
+        schedules = p2_schedule()
+    elif args.p3:
+        schedules = p3_schedule()
+    elif args.p4:
+        schedules = p4_schedule()
+    elif args.m26e:
         schedules = m26e_schedule()
     elif args.m26d:
         schedules = m26d_schedule()

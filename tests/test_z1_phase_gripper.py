@@ -70,7 +70,8 @@ def _copy_inherited_weights(model: PPOSeq, source: PPOSeq) -> None:
     source_sd = source.policy.state_dict()
     target_sd = model.policy.state_dict()
     assert set(source_sd).issubset(target_sd), set(source_sd) - set(target_sd)
-    assert set(target_sd) - set(source_sd) == {"phase_bias"}
+    # M2.6F adds the zero-initialised position bias; it is the only other new parameter
+    assert set(target_sd) - set(source_sd) == {"phase_bias", "position_bias"}
     for name, value in source_sd.items():
         target_sd[name].copy_(value.detach().cpu())
     model.policy.load_state_dict(target_sd, strict=True)

@@ -1,0 +1,18 @@
+{
+ "kind": "grasp_lower",
+ "episodes": 30,
+ "successes": 0,
+ "success_rate": 0.0,
+ "wilson95": [
+  0.0,
+  0.11351339317396876
+ ],
+ "contact_rate": 0.0,
+ "release_rate": 0.0,
+ "grip_rate": 0.9,
+ "steps_mean": 31.3,
+ "final_z_rel_mm_mean": -51.00031343044973,
+ "goal_xy_mm_mean": 172.8422238956311,
+ "tilt_deg_mean": 13.079591228324256,
+ "post_contact_descent_mm_mean": null
+}
