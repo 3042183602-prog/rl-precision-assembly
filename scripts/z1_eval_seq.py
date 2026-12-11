@@ -206,12 +206,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     best46 = RUNS / "ppo_seq_seed0" / "model_ppo_seq_seed0_best.zip"
     corr_final = (RUNS / "ppo_seq_seed0_correction"
                   / "model_ppo_seq_seed0_correction_S5_correction_u030.zip")
+    m26e_best = (RUNS / "ppo_seq_m26e"
+                 / "model_ppo_seq_m26e_E1_lowering_u020.zip")
+    m26e_final = (RUNS / "ppo_seq_m26e" / "model_ppo_seq_m26e_final.zip")
     for label, path, kind in (
             ("stage3_seed0_42d", stage3, "baseline_stage3"),
-            ("seq_init_46d", init46, "phase_conditioned_init"),
-            ("seq_best_46d", best46, "phase_conditioned_drl"),
-            ("seq_final_46d", final46, "phase_conditioned_drl"),
-            ("seq_correction_46d", corr_final, "phase_conditioned_drl_corrected")):
+            ("seq_correction_46d", corr_final, "phase_conditioned_drl_corrected"),
+            ("seq_m26e_best_46d", m26e_best, "phase_conditioned_drl_m26e"),
+            ("seq_m26e_final_46d", m26e_final, "phase_conditioned_drl_m26e")):
         if Path(path).exists():
             policies.append((label, Path(path), kind))
     if not policies:

@@ -1,0 +1,337 @@
+{
+ "tag": "ppo_seq_m26d_hi",
+ "seed": 0,
+ "created_utc": "2026-12-11T03:53:17+00:00",
+ "init_policy_46": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/init_policy_46.zip",
+ "init_policy_46_sha256": "83048577ff9d3c94262e4bedfb6014a8d466721a2b96cd73da575826e9ffd46a",
+ "stage3_reference": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+ "stage3_reference_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+ "reward_version": "r3-seq",
+ "observation_dim": 46,
+ "action_dim": 7,
+ "phase_conditioning": true,
+ "curriculum": [
+  {
+   "stage": "D3_mixed",
+   "steps": 40000,
+   "weights": {
+    "full": 0.55,
+    "grasp_xy": 0.1,
+    "grasp_lower": 0.2,
+    "grasp_release": 0.15
+   },
+   "learning_rate": 0.0001,
+   "kl_coef": 1.5,
+   "note": "mixed: the full task dominates, sub-skills are revision"
+  },
+  {
+   "stage": "D4_correction",
+   "steps": 25000,
+   "weights": {
+    "full": 0.6,
+    "grasp_xy": 0.1,
+    "grasp_lower": 0.15,
+    "grasp_release": 0.15
+   },
+   "learning_rate": 0.0001,
+   "kl_coef": 2.0,
+   "note": "targeted correction with narrower gripper exploration"
+  }
+ ],
+ "ppo": {
+  "n_steps": 256,
+  "batch_size": 128,
+  "n_epochs": 10,
+  "gamma": 0.99,
+  "device": "cpu"
+ },
+ "reference_bank": {
+  "n": 7329,
+  "episodes": 24,
+  "stage3_sha256": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c"
+ },
+ "env_steps_total": 267520,
+ "wall_seconds": 251.39155864715576,
+ "best": {
+  "score": [
+   0,
+   -104.69013086110101,
+   -62.33727713755972
+  ],
+  "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u064.zip"
+ },
+ "candidates": [
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u016.zip",
+   "stage": "D3_mixed",
+   "env_steps": 206848,
+   "score": [
+    0,
+    -111.05840417482378,
+    -47.24641312825898
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.25,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 111.05840417482378,
+   "z_error_mm_mean": 47.24641312825898
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u032.zip",
+   "stage": "D3_mixed",
+   "env_steps": 210944,
+   "score": [
+    0,
+    -148.21391634568624,
+    -71.38624345393211
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 148.21391634568624,
+   "z_error_mm_mean": 71.38624345393211
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u048.zip",
+   "stage": "D3_mixed",
+   "env_steps": 215040,
+   "score": [
+    0,
+    -142.2365278134141,
+    -47.03943865968523
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.125,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 142.2365278134141,
+   "z_error_mm_mean": 47.03943865968523
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u064.zip",
+   "stage": "D3_mixed",
+   "env_steps": 219136,
+   "score": [
+    0,
+    -196.98297011779414,
+    -56.28917602349853
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 0.5,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 196.98297011779414,
+   "z_error_mm_mean": 56.28917602349853
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u080.zip",
+   "stage": "D3_mixed",
+   "env_steps": 223232,
+   "score": [
+    0,
+    -139.66714723700625,
+    -57.174498486269506
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 139.66714723700625,
+   "z_error_mm_mean": 57.174498486269506
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u096.zip",
+   "stage": "D3_mixed",
+   "env_steps": 227328,
+   "score": [
+    0,
+    -129.9866784117309,
+    -54.97143335210998
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 129.9866784117309,
+   "z_error_mm_mean": 54.97143335210998
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u112.zip",
+   "stage": "D3_mixed",
+   "env_steps": 231424,
+   "score": [
+    0,
+    -121.41559239423067,
+    -56.30504626493308
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 121.41559239423067,
+   "z_error_mm_mean": 56.30504626493308
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u128.zip",
+   "stage": "D3_mixed",
+   "env_steps": 235520,
+   "score": [
+    0,
+    -207.66838675805116,
+    -56.63041983946354
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 207.66838675805116,
+   "z_error_mm_mean": 56.63041983946354
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u144.zip",
+   "stage": "D3_mixed",
+   "env_steps": 239616,
+   "score": [
+    0,
+    -201.88064783052172,
+    -58.41755689529384
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 201.88064783052172,
+   "z_error_mm_mean": 58.41755689529384
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D3_mixed_u156.zip",
+   "stage": "D3_mixed",
+   "env_steps": 242688,
+   "score": [
+    0,
+    -126.27011278947329,
+    -60.9616549706224
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 126.27011278947329,
+   "z_error_mm_mean": 60.9616549706224
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u016.zip",
+   "stage": "D4_correction",
+   "env_steps": 246784,
+   "score": [
+    0,
+    -153.40085994848562,
+    -69.51015677254246
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 153.40085994848562,
+   "z_error_mm_mean": 69.51015677254246
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u032.zip",
+   "stage": "D4_correction",
+   "env_steps": 250880,
+   "score": [
+    0,
+    -125.03411301191508,
+    -67.36911540994572
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 125.03411301191508,
+   "z_error_mm_mean": 67.36911540994572
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u048.zip",
+   "stage": "D4_correction",
+   "env_steps": 254976,
+   "score": [
+    0,
+    -105.23002522279099,
+    -59.275194139355904
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 105.23002522279099,
+   "z_error_mm_mean": 59.275194139355904
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u064.zip",
+   "stage": "D4_correction",
+   "env_steps": 259072,
+   "score": [
+    0,
+    -104.69013086110101,
+    -62.33727713755972
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 104.69013086110101,
+   "z_error_mm_mean": 62.33727713755972
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u080.zip",
+   "stage": "D4_correction",
+   "env_steps": 263168,
+   "score": [
+    0,
+    -120.37582462478706,
+    -57.03671884465179
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 120.37582462478706,
+   "z_error_mm_mean": 57.03671884465179
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u096.zip",
+   "stage": "D4_correction",
+   "env_steps": 267264,
+   "score": [
+    0,
+    -109.25756038828523,
+    -57.886520096195696
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 109.25756038828523,
+   "z_error_mm_mean": 57.886520096195696
+  },
+  {
+   "path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d_hi/model_ppo_seq_m26d_hi_D4_correction_u097.zip",
+   "stage": "D4_correction",
+   "env_steps": 267520,
+   "score": [
+    0,
+    -104.7556330272829,
+    -63.7299283532511
+   ],
+   "successes": 0,
+   "episodes": 8,
+   "release_rate": 1.0,
+   "on_pad_rate": 0.0,
+   "final_goal_mm_mean": 104.7556330272829,
+   "z_error_mm_mean": 63.7299283532511
+  }
+ ]
+}

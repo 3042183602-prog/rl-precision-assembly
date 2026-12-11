@@ -1,0 +1,71 @@
+{
+  "src_zip": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+  "dst_zip": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d/init_policy_46.zip",
+  "src_path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_curriculum_seed0/model_ppo_curriculum_seed0_stage3_best.zip",
+  "dst_path": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26d/init_policy_46.zip",
+  "sha256_src": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+  "sha256_dst": "6f28eda04f7f42fdbf8389161848c0f9b419f91afadfdb7b044a15e61672ab72",
+  "sha256": {
+    "src": "dc1c780797472405bdacbd09061d0e8dbb911f6ca39ba15d7d08a305b6cd7c5c",
+    "dst": "6f28eda04f7f42fdbf8389161848c0f9b419f91afadfdb7b044a15e61672ab72"
+  },
+  "obs_dim_old": 42,
+  "obs_dim_new": 46,
+  "phase_dim": 4,
+  "net_arch": [
+    256,
+    256
+  ],
+  "policy_class": "ActorCriticPolicy",
+  "action_distribution": "DiagGaussianDistribution",
+  "squash_output": false,
+  "use_sde": false,
+  "parameters_copied": [
+    "log_std",
+    "mlp_extractor.policy_net.0.weight",
+    "mlp_extractor.policy_net.0.bias",
+    "mlp_extractor.policy_net.2.weight",
+    "mlp_extractor.policy_net.2.bias",
+    "mlp_extractor.value_net.0.weight",
+    "mlp_extractor.value_net.0.bias",
+    "mlp_extractor.value_net.2.weight",
+    "mlp_extractor.value_net.2.bias",
+    "action_net.weight",
+    "action_net.bias",
+    "value_net.weight",
+    "value_net.bias"
+  ],
+  "weight_shapes": {
+    "mlp_extractor.policy_net.0.weight": {
+      "source": [
+        256,
+        42
+      ],
+      "expanded": [
+        256,
+        46
+      ]
+    },
+    "mlp_extractor.value_net.0.weight": {
+      "source": [
+        256,
+        42
+      ],
+      "expanded": [
+        256,
+        46
+      ]
+    }
+  },
+  "n_params_copied": 13,
+  "n_scalar_params_copied": 155663,
+  "first_layer_zero_columns": {
+    "mlp_extractor.policy_net.0.weight": true,
+    "mlp_extractor.value_net.0.weight": true
+  },
+  "zero_columns_verified": true,
+  "n_eval_obs": 200,
+  "n_phase_variants": 4,
+  "max_abs_mean_diff": 0.0,
+  "max_abs_logstd_diff": 0.0
+}

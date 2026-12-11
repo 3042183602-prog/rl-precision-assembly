@@ -195,6 +195,10 @@ class CurriculumSpec:
     step_cap: int
     bonus: float
     description: str
+    #: M2.6D: the state builder must verify REAL object-to-goal-pad contact before the episode
+    #: starts (used by the release curriculum, which must learn to release from a real
+    #: post-lowering contact state instead of an idealised hovering one).
+    require_contact: bool = False
 
 
 #: Reset distributions.  The XY offsets deliberately span 40-110 mm: the stage-3 checkpoint
@@ -213,7 +217,8 @@ CURRICULUM_SPECS: Dict[str, CurriculumSpec] = {
         description="object already grasped above the goal pad, xy at goal +-10 mm jitter"),
     "grasp_release": CurriculumSpec(
         name="grasp_release", phase=PHASE_RELEASE,
-        xy_m=(0.0, 0.0), z_m=(-0.002, 0.004), xy_jitter_m=0.006,
-        step_cap=120, bonus=25.0,
-        description="object already grasped and resting on the goal pad, jaws still closed"),
+        xy_m=(0.0, 0.0), z_m=(0.002, 0.008), xy_jitter_m=0.006,
+        step_cap=120, bonus=25.0, require_contact=True,
+        description="object already grasped, lowered onto the goal pad by physics, jaws still "
+                    "closed (verified real contact)"),
 }

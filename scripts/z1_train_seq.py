@@ -427,6 +427,70 @@ def correction_schedule(steps: int = 30720) -> CurriculumSchedule:
         note="targeted correction: lowering stop signal, gripper opening, protected approach")
 
 
+def m26d_schedule() -> List[CurriculumSchedule]:
+    """M2.6D: fix lowering (stop at contact) and release (from real contact), keep transport.
+
+    Measured basis (results/z1_runs/m26d_calibration.json): in the M2.6C lowering-reset states
+    both the trained and the untouched stage-3 policy commanded a[2]=+1 (climb) and a[1]~-0.6
+    (away from the goal), the object rose, drifted 6 -> 160 mm off the goal, the arm hit its joint
+    limit and the object ended 46-83 mm below the resting height WITHOUT ever touching the pad.
+    The plan therefore (a) replaces the escapable absolute height penalty with a bounded,
+    one-sided hold, (b) keeps the XY potential active in every phase, (c) stops the descent
+    payment at real contact and pays for holding it, (d) trains release from verified contact
+    states, and (e) clamps infeasible commands so the arm cannot be dragged out of its range.
+    """
+    return [
+        CurriculumSchedule("D1_lowering", 30000,
+                           {"full": 0.25, "grasp_xy": 0.05, "grasp_lower": 0.50,
+                            "grasp_release": 0.20}, learning_rate=2.0e-4, kl_coef=1.0,
+                           note="lowering: stop at contact, hold it"),
+        CurriculumSchedule("D2_release", 25000,
+                           {"full": 0.30, "grasp_xy": 0.05, "grasp_lower": 0.25,
+                            "grasp_release": 0.40}, learning_rate=2.0e-4, kl_coef=1.0,
+                           note="release from verified contact states"),
+        CurriculumSchedule("D3_mixed", 40000,
+                           {"full": 0.55, "grasp_xy": 0.10, "grasp_lower": 0.20,
+                            "grasp_release": 0.15}, learning_rate=1.0e-4, kl_coef=1.5,
+                           note="mixed: the full task dominates, sub-skills are revision"),
+        CurriculumSchedule("D4_correction", 25000,
+                           {"full": 0.60, "grasp_xy": 0.10, "grasp_lower": 0.15,
+                            "grasp_release": 0.15}, learning_rate=1.0e-4, kl_coef=2.0,
+                           note="targeted correction with narrower gripper exploration"),
+    ]
+
+
+def m26e_schedule() -> List[CurriculumSchedule]:
+    """M2.6E: M2.6D with the two measured regressions removed.
+
+    Removed (both measured in results/z1_eval/m26d/):
+      * the IK feasibility clamp, which changed EVERY inherited checkpoint's behaviour (the
+        stage-3 baseline's final height error went 47 -> 287 mm and it started truncating at 600
+        steps).  It is now an opt-in env flag, off by default.
+      * the "keep the jaws open" collapse: with the opening reward plus a wide gripper
+        exploration, the M2.6D policy grasped 0/30 evaluation episodes with the opening at 76 mm
+        from step 1 and lost the object in 16 steps.  r4 now charges an explicit r_dropped
+        penalty, the gripper exploration is narrowed to 1.2, and the KL anchor is stronger.
+
+    Kept (both measured to help): the always-on XY potential, the bounded one-sided height hold,
+    the stop-at-contact payment, and the release curriculum built from VERIFIED real contact
+    states (96 % of those episodes end with the object resting on the pad at 8.7 mm z error).
+    """
+    return [
+        CurriculumSchedule("E1_lowering", 25000,
+                           {"full": 0.35, "grasp_xy": 0.10, "grasp_lower": 0.40,
+                            "grasp_release": 0.15}, learning_rate=1.5e-4, kl_coef=2.0,
+                           note="lowering with the dropped-object penalty active"),
+        CurriculumSchedule("E2_release", 20000,
+                           {"full": 0.40, "grasp_xy": 0.10, "grasp_lower": 0.25,
+                            "grasp_release": 0.25}, learning_rate=1.5e-4, kl_coef=2.0,
+                           note="release from verified contact, narrow gripper exploration"),
+        CurriculumSchedule("E3_full_task", 35000,
+                           {"full": 0.65, "grasp_xy": 0.10, "grasp_lower": 0.15,
+                            "grasp_release": 0.10}, learning_rate=1.0e-4, kl_coef=2.5,
+                           note="full task dominates"),
+    ]
+
+
 def _sha256(path: Path) -> str:
     import hashlib
     h = hashlib.sha256()
@@ -457,6 +521,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="warm start from an existing 46-D checkpoint instead of the initial one")
     ap.add_argument("--correction", action="store_true",
                     help="run only the fixed-budget S5 correction stage")
+    ap.add_argument("--m26d", action="store_true", help="run the M2.6D four-stage schedule")
+    ap.add_argument("--m26e", action="store_true", help="run the M2.6E three-stage schedule")
+    ap.add_argument("--reward-version", default="r4-seq")
     ap.add_argument("--correction-steps", type=int, default=30720)
     ap.add_argument("--policy-class", default="stock", choices=("stock", "phase_gripper"))
     ap.add_argument("--gripper-std", type=float, default=0.0,
@@ -475,8 +542,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         expand_policy_obs(Path(args.stage3), init46)
 
     def env_factory() -> Z1PickPlaceEnv:
-        return Z1PickPlaceEnv(stage=4, domain_randomisation=True, reward_version="r3-seq",
-                              phase_conditioning=True)
+        return Z1PickPlaceEnv(stage=4, domain_randomisation=True,
+                              reward_version=str(args.reward_version), phase_conditioning=True)
 
     scheduler = CurriculumScheduler()
     env0 = env_factory()
@@ -511,10 +578,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise RuntimeError("--gripper-std needs the phase_gripper policy")
         model.policy.set_gripper_exploration(float(args.gripper_std))
         print("[policy] gripper exploration std set to %.2f" % args.gripper_std)
+    old_n_steps = int(model.n_steps)
     model.n_steps = int(args.n_steps)
     model.batch_size = int(args.batch_size)
     model.n_epochs = int(args.n_epochs)
     model.gamma = float(args.gamma)
+    if int(args.n_steps) != old_n_steps:
+        # the rollout buffer is allocated with the algorithm's n_steps, so changing n_steps
+        # (e.g. to trade env steps for more gradient updates at the same budget) requires a
+        # matching buffer - otherwise every update raises "assert self.full"
+        from stable_baselines3.common.buffers import RolloutBuffer
+        model.rollout_buffer = RolloutBuffer(
+            int(args.n_steps), model.observation_space, model.action_space, device=model.device,
+            gae_lambda=model.gae_lambda, gamma=model.gamma, n_envs=model.n_envs)
+        print("[config] rollout buffer rebuilt for n_steps=%d (%d updates per 1000 env steps)"
+              % (int(args.n_steps), int(1000 * model.n_epochs
+                                        * max(1, int(args.n_steps) // int(args.batch_size))
+                                        / int(args.n_steps))))
     print("[init] loaded %s  num_timesteps=%d  obs=%s"
           % (init46.name, model.num_timesteps, model.observation_space.shape))
 
@@ -529,8 +609,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print("[bank] %d transport observations from %d stage-3 episodes"
           % (len(bank["obs46"]), args.reference_episodes))
 
-    schedules = ([correction_schedule(int(args.correction_steps))] if args.correction
-                 else default_schedule())
+    if args.m26e:
+        schedules = m26e_schedule()
+    elif args.m26d:
+        schedules = m26d_schedule()
+    elif args.correction:
+        schedules = [correction_schedule(int(args.correction_steps))]
+    else:
+        schedules = default_schedule()
     if args.stages:
         wanted = {s.strip() for s in args.stages.split(",") if s.strip()}
         schedules = [s for s in schedules if s.stage in wanted]

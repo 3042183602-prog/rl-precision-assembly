@@ -107,6 +107,12 @@ def base_features(**over) -> dict:
         "pay_curriculum_bonus": False,
         "curriculum_bonus": 0.0,
         "rest_dwell_paid": 0.0,
+        # ---- M2.6D (r4-seq)
+        "z_ref_m": 0.285,
+        "contact_hold_paid": 0.0,
+        "speed_mps": 0.0,
+        "object_speed_mps": 0.0,
+        "ever_grasped": False,
     }
     f.update(over)
     return f

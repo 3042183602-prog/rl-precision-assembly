@@ -1,0 +1,12 @@
+{
+ "env_steps": 20480,
+ "updates": 80,
+ "wall_seconds": 81.75204706192017,
+ "z_err_mm_first5": 164.16926239147946,
+ "z_err_mm_last5": 141.46951626566275,
+ "ep_success_first5": 0.0,
+ "ep_success_last5": 0.0,
+ "verdict": "the sub-skill DOES NOT emerge even in isolation (20,480 steps, 80 updates, 100 % lowering resets, no KL anchor, lr 3e-4)",
+ "src": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_m26e/model_ppo_seq_m26e_E1_lowering_u020.zip",
+ "out": "/srv/drone/Desktop/\u96f6\u6b21\u65b9/zerith_h1_mujoco/results/z1_runs/ppo_seq_lower_probe/model_lower_probe_final.zip"
+}

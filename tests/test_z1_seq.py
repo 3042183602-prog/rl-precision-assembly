@@ -22,7 +22,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 from z1_env import (  # noqa: E402
     ACTION_DIM, FINGER_MAX_RAD, GOAL_TOL_XY_M, OBS_DIM, OBS_DIM_SEQ, Z1PickPlaceEnv,
 )
-from z1_reward import R3, compute_reward, reward_v1, reward_v3_seq  # noqa: E402
+from z1_reward import (  # noqa: E402
+    R3, R4, compute_reward, reward_v1, reward_v3_seq, reward_v4_seq,
+)
 from z1_seq import (  # noqa: E402
     CURRICULUM_NAMES, PHASE_ALIGN, PHASE_LOWER, PHASE_RELEASE, PHASE_TRANSPORT, PhaseConfig,
     PhaseManager, phase_one_hot,
@@ -233,6 +235,129 @@ def test_r3_terminal_payments_are_environment_gated():
     assert compute_reward(f4, "r3-seq")[0] == pytest.approx(reward_v3_seq(f4)[0])
 
 
+# ------------------------------------------------------------------ r4-seq (M2.6D)
+def test_r4_xy_potential_is_active_in_every_phase():
+    """The measured defect: phase 2 had no XY term, so the object drifted for free."""
+    for phase in (0, 1, 2, 3):
+        f = base_features(phase=phase, curriculum_kind_id=2, goal_dist_m=0.080,
+                          xy_dist_prev_m=0.100, obj_z=0.300, z_ref_m=0.300,
+                          z_dist_m=0.115, z_dist_prev_m=0.115, on_goal_pad=False)
+        _, closer = reward_v4_seq(f)
+        f2 = dict(f)
+        f2.update({"goal_dist_m": 0.120, "xy_dist_prev_m": 0.100})
+        _, farther = reward_v4_seq(f2)
+        assert closer["r_xy_progress"] > 0.0, phase
+        assert farther["r_xy_progress"] < 0.0, phase
+    # moving closer pays exactly w_xy_all times the distance closed
+    assert closer["r_xy_progress"] == pytest.approx(R4.w_xy_all * 0.020)
+
+
+def test_r4_height_hold_cannot_be_escaped_by_climbing():
+    """The measured defect: an ABSOLUTE |z - z_safe| penalty paid the policy to climb."""
+    base = dict(phase=1, curriculum_kind_id=1, goal_dist_m=0.050, xy_dist_prev_m=0.050,
+                z_ref_m=0.300)
+    at_ref = base_features(**base, obj_z=0.300, z_dist_m=0.115, z_dist_prev_m=0.115)
+    _, t_ref = reward_v4_seq(at_ref)
+    climbed = base_features(**base, obj_z=0.420, z_dist_m=0.235, z_dist_prev_m=0.235)
+    _, t_up = reward_v4_seq(climbed)
+    sunk = base_features(**base, obj_z=0.240, z_dist_m=0.055, z_dist_prev_m=0.055)
+    _, t_down = reward_v4_seq(sunk)
+    assert t_ref["r_height_hold"] == 0.0
+    assert t_up["r_height_hold"] == 0.0, "climbing must earn nothing"
+    assert t_down["r_height_hold"] < 0.0, "sinking must be a cost"
+    # and climbing must not be worth more than holding, term by term
+    assert t_up["total"] <= t_ref["total"] + 1e-9
+
+
+def test_r4_descent_stops_at_contact():
+    above = base_features(phase=2, curriculum_kind_id=2, goal_dist_m=0.010, on_goal_pad=False,
+                          obj_z=0.230, z_dist_m=0.045, z_dist_prev_m=0.060,
+                          z_ref_m=0.300)
+    _, t_above = reward_v4_seq(above)
+    assert t_above["r_z_lower"] > 0.0
+    assert t_above["r_contact_hold"] == 0.0
+    # the same descent, but the object is now resting on the pad: descent pays NOTHING and the
+    # capped contact-hold payment takes over
+    touching = base_features(phase=2, curriculum_kind_id=2, goal_dist_m=0.010, on_goal_pad=True,
+                             obj_z=0.187, z_dist_m=0.002, z_dist_prev_m=0.017, speed_mps=0.01,
+                             tilt_deg=2.0)
+    _, t_touch = reward_v4_seq(touching)
+    assert t_touch["r_z_lower"] == 0.0, "descent must stop paying at contact"
+    assert t_touch["r_contact_hold"] > 0.0
+    # tilted or still moving on the pad: no contact-hold payment
+    for over in ({"tilt_deg": 25.0}, {"speed_mps": 0.30}):
+        bad = dict(touching)
+        bad.update(over)
+        _, t_bad = reward_v4_seq(base_features(**bad))
+        assert t_bad["r_contact_hold"] == 0.0, over
+    # the payment is capped per episode
+    capped = dict(touching)
+    capped["contact_hold_paid"] = R4.contact_hold_cap
+    _, t_cap = reward_v4_seq(base_features(**capped))
+    assert t_cap["r_contact_hold"] == 0.0
+
+
+def test_r4_release_requires_support_upright_and_still():
+    good = base_features(phase=3, curriculum_kind_id=3, on_goal_pad=True, goal_dist_m=0.010,
+                         obj_z=0.186, tilt_deg=3.0, speed_mps=0.01,
+                         opening_m=0.040, opening_prev_m=0.030)
+    _, t_good = reward_v4_seq(good)
+    assert t_good["r_open_progress"] > 0.0 and t_good["r_early_open"] == 0.0
+    for over in ({"on_goal_pad": False}, {"tilt_deg": 30.0}, {"speed_mps": 0.30}):
+        bad = dict(over)
+        _, t_bad = reward_v4_seq(base_features(**(dict(
+            phase=3, curriculum_kind_id=3, on_goal_pad=True, goal_dist_m=0.010, obj_z=0.186,
+            tilt_deg=3.0, speed_mps=0.01, opening_m=0.040, opening_prev_m=0.030) | bad)))
+        assert t_bad["r_open_progress"] == 0.0, over
+        assert t_bad["r_early_open"] < 0.0, over
+
+
+def test_r4_is_registered_and_keeps_r3():
+    from z1_reward import REWARD_VERSIONS
+    assert "r4-seq" in REWARD_VERSIONS and "r3-seq" in REWARD_VERSIONS
+    f = base_features(phase=2, curriculum_kind_id=2, goal_dist_m=0.010)
+    a, _ = compute_reward(f, "r4-seq")
+    b, _ = reward_v4_seq(f)
+    assert a == pytest.approx(b)
+
+
+def test_feasibility_clamp_prevents_the_measured_arm_runaway():
+    """Measured defect: a saturated action dragged the arm out of range (margin -> 0.000 rad,
+    IK error -> 34 mm) and the object 160 mm off the goal.  With the clamp the command is held."""
+    # exactly the saturated corner the measured traces showed (see
+    # results/z1_runs/m26d_calibration.json): away in -y, up in +z, and the wrist rotations that
+    # actually drove the joints to their limits
+    a = np.array([0.0, -1.0, 1.0, -0.7, -1.0, -0.85, -1.0], dtype=np.float32)
+
+    def run(clamped: bool):
+        # the clamp is OPT-IN (it measurably changes the behaviour of every inherited
+        # checkpoint), so the two arms differ only in this flag
+        env = Z1PickPlaceEnv(stage=4, domain_randomisation=True, reward_version="r4-seq",
+                             phase_conditioning=True, ik_feasibility_clamp=bool(clamped))
+        env.reset(seed=20000, options={"stage": 4, "init": "grasp_lower",
+                                       "domain_randomisation": True})
+        margins, xy, ikerr = [], [], []
+        for _ in range(30):
+            obs, rew, term, trunc, info = env.step(a)
+            margins.append(float(info["ik_joint_margin_rad"]))
+            xy.append(1000.0 * float(info["goal_dist_m"]))
+            ikerr.append(1000.0 * float(info["ik_pos_error_m"]))
+            if term or trunc:
+                break
+        out = {"margin_min": min(margins), "xy_max": max(xy), "ikerr_max": max(ikerr),
+               "clamped_steps": int(info["ik_clamped_steps"])}
+        env.close()
+        return out
+
+    off, on = run(False), run(True)
+    assert off["margin_min"] < 0.02, "the unclamped run must reproduce the joint-limit runaway"
+    assert off["ikerr_max"] > 5.0, "the unclamped run must show the measured IK error blow-up"
+    assert on["margin_min"] >= 0.02, "the clamp must keep the arm inside its joint range"
+    assert on["clamped_steps"] > 0, "the clamp must engage on this command"
+    assert on["ikerr_max"] <= off["ikerr_max"], "the clamp must not make the IK error worse"
+    assert on["xy_max"] <= off["xy_max"] + 1e-9, "the clamp must not increase the object's drift"
+
+
 # ------------------------------------------------------------------ env / curriculum
 def test_phase_conditioned_observation_is_the_42d_block_plus_one_hot():
     env46 = seq_env()
@@ -276,6 +401,23 @@ def test_curriculum_resets_build_a_real_grasp(kind):
         for _ in range(5):
             env.step(hold)
             assert bool(env._status()["both_pads_contact"])
+
+
+def test_release_curriculum_starts_from_verified_real_contact():
+    """M2.6D: release must be learned from a real post-lowering CONTACT state."""
+    env = seq_env(reward_version="r4-seq")
+    contacts = 0
+    for seed in range(6):
+        obs, info = env.reset(seed=seed, options={"stage": 4, "init": "grasp_release",
+                                                   "domain_randomisation": True})
+        st = env._status()
+        assert info["phase"] == PHASE_RELEASE
+        assert bool(st["both_pads_contact"]), "the object must still be gripped"
+        assert min(st["pad_force"]) > 0.2
+        if bool(st["on_goal_pad"]):
+            contacts += 1
+            assert abs(float(st["obj_pos"][2]) - env.goal_rest_z) <= 0.015
+    assert contacts == 6, "every release reset must verify real pad contact (%d/6)" % contacts
 
 
 def test_curriculum_reset_phases_and_heights():

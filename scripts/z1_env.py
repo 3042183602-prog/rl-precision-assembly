@@ -103,6 +103,12 @@ CMD_FWD_M = 0.22            # +x extent
 CMD_SIDE_M = 0.26           # +-y extent
 CMD_UP_M = 0.34             # +z extent
 CMD_MIN_Z = 0.02            # never command the TCP below this
+#: M2.6D feasibility clamp: a commanded TCP pose is only accepted if the IK solution reaches it
+#: with at least this joint-limit margin and at most this position error.  Measured motivation in
+#: docs/M2_6D_*.md: without it a saturated action dragged the arm out of range (margin 0.675 ->
+#: 0.000 rad, IK error 0.01 -> 34 mm) and the carried object 160 mm off the goal.
+CMD_FEASIBLE_POS_ERR_M = 3.0e-3
+CMD_FEASIBLE_MARGIN_RAD = 0.05
 
 # ---- episode / success thresholds
 LIFT_MIN_M = 0.050          # "lifted" == object centre at least 50 mm above its rest height
@@ -245,7 +251,8 @@ class Z1PickPlaceEnv(gym.Env):
                  stage4a_clearance_m: Optional[float] = None,
                  render_mode: Optional[str] = None,
                  phase_conditioning: bool = False,
-                 phase_config: Optional[Dict[str, float]] = None):
+                 phase_config: Optional[Dict[str, float]] = None,
+                 ik_feasibility_clamp: bool = False):
         super().__init__()
         self.scene_path = Path(scene_path) if scene_path else SCENE_PATH
         if not self.scene_path.exists():
@@ -266,6 +273,15 @@ class Z1PickPlaceEnv(gym.Env):
         self.reward_p = type(base)(**{**base.as_dict(), **(reward_params or {})})
         self.ik_max_iter = int(ik_max_iter)
         self.lead_max_m = float(lead_max_m)
+        #: M2.6D feasibility-clamp thresholds (instance attributes so an experiment can compare
+        #: clamped and unclamped runs on the same episode; see results/z1_runs/m26d_calibration)
+        #: M2.6D measured that enabling this clamp CHANGES the behaviour of every inherited
+        #: checkpoint (the stage-3 baseline went from 47 mm to 287 mm final height error and
+        #: started truncating at 600 steps), because those policies were trained in an env
+        #: without it.  It is therefore OFF by default and available for experiments only.
+        self.ik_feasibility_clamp = bool(ik_feasibility_clamp)
+        self.cmd_feasible_pos_err_m = float(CMD_FEASIBLE_POS_ERR_M)
+        self.cmd_feasible_margin_rad = float(CMD_FEASIBLE_MARGIN_RAD)
         self.render_mode = render_mode
         self.add_goal_pad = bool(add_goal_pad)
         allowed_reset_modes = ("original", "hold_ready", "mixed") + tuple(
@@ -518,6 +534,11 @@ class Z1PickPlaceEnv(gym.Env):
         self._prev_opening = self.jaw_opening0 if hasattr(self, "jaw_opening0") else 0.0
         self._prev_action = np.zeros(ACTION_DIM)
         self._rest_dwell_paid = 0.0
+        # ---- M2.6D: the object height latched when the current phase was entered, and the
+        # cumulative contact-hold payment (both measured, both cleared per episode)
+        self._z_ref = float("nan")
+        self._contact_hold_paid = 0.0
+        self._ik_clamped_steps = 0
         self._curriculum_hold = 0
         self._curriculum_success = False
         self._curriculum_bonus_paid = False
@@ -572,16 +593,27 @@ class Z1PickPlaceEnv(gym.Env):
     def _obj_qpos(self) -> np.ndarray:
         return np.asarray(self.data.qpos[self.obj_qadr:self.obj_qadr + 7], dtype=float).copy()
 
-    def _set_object_pose(self, xy: np.ndarray, yaw: float, z: Optional[float] = None) -> None:
-        """The ONLY writer of the object free-joint qpos, and it is only called from reset()."""
+    def _set_object_pose(self, xy: np.ndarray, yaw: float, z: Optional[float] = None,
+                         tilt_rad: float = 0.0) -> None:
+        """The ONLY writer of the object free-joint qpos, and it is only called from reset().
+
+        tilt_rad (M2.6D) adds a small rotation about the world x axis, so the release curriculum
+        can start from a REAL, slightly imperfect post-lowering contact state instead of a
+        perfectly upright resting pose.
+        """
         a = self.obj_qadr
         self.data.qpos[a + 0] = float(xy[0])
         self.data.qpos[a + 1] = float(xy[1])
         self.data.qpos[a + 2] = float(self.obj_rest_z if z is None else z)
-        self.data.qpos[a + 3] = math.cos(0.5 * float(yaw))
-        self.data.qpos[a + 4] = 0.0
-        self.data.qpos[a + 5] = 0.0
-        self.data.qpos[a + 6] = math.sin(0.5 * float(yaw))
+        half_yaw = 0.5 * float(yaw)
+        half_tilt = 0.5 * float(tilt_rad)
+        # q = q_yaw * q_tilt  (w, x, y, z)
+        cy, sy = math.cos(half_yaw), math.sin(half_yaw)
+        cx, sx = math.cos(half_tilt), math.sin(half_tilt)
+        self.data.qpos[a + 3] = cy * cx
+        self.data.qpos[a + 4] = cy * sx
+        self.data.qpos[a + 5] = sy * sx
+        self.data.qpos[a + 6] = sy * cx
         self.object_qpos_writes += 1
 
     def _init_hold_ready_state(self) -> None:
@@ -649,7 +681,8 @@ class Z1PickPlaceEnv(gym.Env):
         return float(np.clip(q, 0.0, FINGER_MAX_RAD))
 
     def _place_grasped_state(self, obj_xy, obj_z, yaw: float = 0.0,
-                             squeeze_m: float = 0.0, settle_steps: int = 140) -> bool:
+                             squeeze_m: float = 0.0, settle_steps: int = 140,
+                             tilt_rad: float = 0.0, require_contact: bool = False) -> bool:
         """RESET-TIME construction of the state "object already held between the pads".
 
         Sequence: write the object pose once through the documented reset writer, solve IK for
@@ -661,7 +694,8 @@ class Z1PickPlaceEnv(gym.Env):
         This is a reset-time initial-state choice only.  After reset() returns nothing here runs
         again: no weld, no mocap, no external force, no object-qpos write inside the episode.
         """
-        self._set_object_pose(np.asarray(obj_xy, dtype=float), yaw, z=float(obj_z))
+        self._set_object_pose(np.asarray(obj_xy, dtype=float), yaw, z=float(obj_z),
+                              tilt_rad=float(tilt_rad))
         mujoco.mj_forward(self.model, self.data)
         obj_p = np.asarray(self.data.qpos[self.obj_qadr:self.obj_qadr + 3], dtype=float)
         tcp_target = self.grasp_pose(obj_p)
@@ -718,6 +752,13 @@ class Z1PickPlaceEnv(gym.Env):
             return False
         if float(st['speed']) > 0.10:
             return False
+        if require_contact:
+            # M2.6D: the release curriculum must start from a state in which the object REALLY
+            # rests on the goal pad - measured contact, real pad forces, height at rest.
+            if not bool(st['on_goal_pad']):
+                return False
+            if abs(float(st['obj_pos'][2]) - self.goal_rest_z) > 0.015:
+                return False
         # freeze the bookkeeping on the state the physics actually reached
         self.obj_start = np.asarray(st['obj_pos'], dtype=float).copy()
         self.grasp_tcp = np.asarray(tcp_target, dtype=float).copy()
@@ -743,6 +784,11 @@ class Z1PickPlaceEnv(gym.Env):
         rest = float(self.goal_rest_z)
         goal = np.asarray(self.goal_xy, dtype=float)
         last = None
+        # the release curriculum starts from a REAL post-lowering contact state: the object is
+        # placed just above the pad, the physics lets it creep down onto the pad, and the state is
+        # only accepted if measured contact and the resting height are both verified
+        require_contact = bool(getattr(spec, "require_contact", False))
+        tilt_max = 0.06 if require_contact else 0.0
         for squeeze in (0.002, 0.004, 0.006):
             for _ in range(8):
                 mag = float(rng.uniform(*spec.xy_m))
@@ -753,8 +799,15 @@ class Z1PickPlaceEnv(gym.Env):
                     xy = goal.copy()
                 if spec.xy_jitter_m > 0.0:
                     xy = xy + rng.uniform(-spec.xy_jitter_m, spec.xy_jitter_m, size=2)
-                z = rest + float(rng.uniform(*spec.z_m))
-                if self._place_grasped_state(xy, z, yaw=0.0, squeeze_m=squeeze):
+                if require_contact:
+                    # start just above the pad and let the PHYSICS lower it into contact
+                    z = rest + float(rng.uniform(*spec.z_m))
+                else:
+                    z = rest + float(rng.uniform(*spec.z_m))
+                yaw = float(rng.uniform(-0.3, 0.3)) if require_contact else 0.0
+                tilt = float(rng.uniform(0.0, tilt_max)) if require_contact else 0.0
+                if self._place_grasped_state(xy, z, yaw=yaw, squeeze_m=squeeze, tilt_rad=tilt,
+                                             require_contact=require_contact):
                     return
                 last = (np.asarray(xy).tolist(), float(z), float(squeeze))
         raise RuntimeError(
@@ -846,6 +899,13 @@ class Z1PickPlaceEnv(gym.Env):
         start_phase = (PHASE_TRANSPORT if self.curriculum_spec is None
                        else int(self.curriculum_spec.phase))
         self.phase = self.phase_mgr.reset(start_phase)
+        # M2.6D: the feasible-command memory must start from the pose the arm is actually in,
+        # otherwise the first "infeasible" command would revert to a stale target from the
+        # previous episode.
+        self._tcp_cmd_prev_feasible = np.asarray(self._tcp_cmd, dtype=float).copy()
+        self._R_cmd_prev_feasible = self._R_cmd.copy()
+        self._cmd_clamped = False
+        self._ik_clamped_steps = 0
 
         obs = self._observe()
         st = self._status()
@@ -862,6 +922,8 @@ class Z1PickPlaceEnv(gym.Env):
         self._prev_z_dist = abs(float(st["obj_pos"][2]) - float(self.goal_rest_z))
         self._prev_opening = float(st["opening"])
         self._prev_action = np.zeros(ACTION_DIM)
+        # M2.6D: the phase-entry height reference starts at the reset height of the object
+        self._z_ref = float(np.asarray(st["obj_pos"])[2])
         info = {
             "stage": self.stage,
             "curriculum_state": getattr(self, "curriculum_state", None),
@@ -1039,6 +1101,27 @@ class Z1PickPlaceEnv(gym.Env):
         self._R_cmd = rotvec_to_mat(dr) @ self._R_cmd
         sol = self.sik.solve(self._tcp_cmd, self._R_cmd, max_iter=self.ik_max_iter,
                              tol_p=IK_TOL_P, tol_rot=IK_TOL_ROT)
+        # ---- M2.6D: feaasibility clamp.  MEASURED defect: with a saturated action the commanded
+        # TCP target walked outside the arm's reachable set, the IK error grew from 0.01 mm to
+        # 34 mm and the joint margin fell from 0.675 rad to 0.000 rad while the object was dragged
+        # 160 mm off the goal and 50 mm below the target height.  The command is therefore only
+        # accepted when its IK solution is actually attainable; otherwise the previous feasible
+        # command is kept.  This is a controller-side safety clamp of the same kind as the
+        # existing lead clamp and workspace box - it does not change the action mapping, the
+        # physics or the reward.
+        feasible = (not self.ik_feasibility_clamp) or (
+            float(sol["pos_error"]) <= self.cmd_feasible_pos_err_m
+            and float(sol["joint_margin"]) >= self.cmd_feasible_margin_rad)
+        self._cmd_clamped = not feasible
+        if not feasible:
+            self._tcp_cmd = np.asarray(self._tcp_cmd_prev_feasible, dtype=float).copy()
+            self._R_cmd = self._R_cmd_prev_feasible.copy()
+            sol = self.sik.solve(self._tcp_cmd, self._R_cmd, max_iter=self.ik_max_iter,
+                                 tol_p=IK_TOL_P, tol_rot=IK_TOL_ROT)
+            self._ik_clamped_steps += 1
+        else:
+            self._tcp_cmd_prev_feasible = np.asarray(self._tcp_cmd, dtype=float).copy()
+            self._R_cmd_prev_feasible = self._R_cmd.copy()
         self.data.ctrl[self.arm_ctrl] = np.clip(sol["q"], self.arm_lo, self.arm_hi)
 
         u = float(np.clip(0.5 * (1.0 - a[6]), 0.0, 1.0))     # closure fraction
@@ -1065,7 +1148,13 @@ class Z1PickPlaceEnv(gym.Env):
 
         # ---- M2.6c phase update: pure function of MEASURED state, no actions, no futures.
         if self.stage in (4, 5):
+            prev_phase = int(self.phase)
             self.phase = self.phase_mgr.update(st)
+            # M2.6D: latch the object height whenever a phase is entered, so the phase-1 height
+            # hold is measured against where the object actually was, never against a global
+            # constant (an absolute height penalty is escapable by climbing - measured).
+            if int(self.phase) != prev_phase:
+                self._z_ref = float(np.asarray(st["obj_pos"])[2])
 
         success = self._is_success(st)
         self._success_hold = self._success_hold + 1 if success else 0
@@ -1167,6 +1256,13 @@ class Z1PickPlaceEnv(gym.Env):
             "curriculum_bonus": (float(self.curriculum_spec.bonus)
                                  if self.curriculum_spec is not None else 0.0),
             "rest_dwell_paid": float(self._rest_dwell_paid),
+            # ---- M2.6D
+            "speed_mps": float(st["speed"]),
+            "object_speed_mps": float(st["speed"]),
+            "z_ref_m": float(self._z_ref if np.isfinite(self._z_ref)
+                             else np.asarray(st["obj_pos"])[2]),
+            "contact_hold_paid": float(self._contact_hold_paid),
+            "ever_grasped": bool(self._ever_grasped),
         }
         if (self.stage == 5 and st["hold_ok"]
                 and self._hold_dwell_paid < self.reward_p.hold_dwell_cap):
@@ -1194,6 +1290,7 @@ class Z1PickPlaceEnv(gym.Env):
         if feats["pay_curriculum_bonus"]:
             self._curriculum_bonus_counted = True
         self._rest_dwell_paid += float(terms.get("r_rest_dwell", 0.0))
+        self._contact_hold_paid += float(terms.get("r_contact_hold", 0.0))
         self._prev_lift_phi, self._prev_transport_phi = lift_phi, transport_phi
         self._prev_hold_phi = float(st["hold_phi"])
         self._prev_release_phi = float(st["release_phi"])
@@ -1250,6 +1347,8 @@ class Z1PickPlaceEnv(gym.Env):
             "curriculum_bonus_paid": bool(self._curriculum_bonus_paid),
             "terminal_conditions": self._terminal_conditions(st),
             "cmd_lead_clipped": lead_clipped,
+            "cmd_feasibility_clamped": bool(getattr(self, "_cmd_clamped", False)),
+            "ik_clamped_steps": int(self._ik_clamped_steps),
             "ik_pos_error_m": float(sol["pos_error"]),
             "ik_rot_error_rad": float(sol["rot_error"]),
             "ik_joint_margin_rad": float(sol["joint_margin"]),

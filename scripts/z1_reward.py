@@ -46,7 +46,7 @@ __all__ = [
     "R1Params", "R1", "R1AParams", "R1A", "R2Params", "R2", "R3SeqParams", "R3",
     "REWARD_VERSIONS", "DEFAULT_REWARD_VERSION",
     "FEATURE_KEYS", "carry_gate", "reward_v1", "reward_v1a", "reward_v2_stage4",
-    "reward_v3_seq", "compute_reward",
+    "reward_v3_seq", "R4SeqParams", "R4", "reward_v4_seq", "compute_reward",
 ]
 
 
@@ -192,6 +192,53 @@ class R3SeqParams(R2Params):
 
 
 @dataclass(frozen=True)
+class R4SeqParams(R3SeqParams):
+    """M2.6D: the reward fixes that the measured lowering trace demanded.
+
+    Measured with the S5 checkpoint AND with the untouched stage-3 checkpoint on the same
+    lowering-reset states (scripts/z1_m26d_calibrate.py + the trace in
+    results/z1_runs/m26d_calibration.json): in phase 2 the policy commanded a[2] = +1 (up) and
+    a[1] ~ -0.6 (away from the goal) every step, the object rose and drifted from 6 mm to 160 mm
+    off the goal, the arm hit its joint limit (margin 0.675 -> 0.000) and the object ended
+    46-83 mm BELOW the resting height without ever touching the pad.
+
+    Two reward defects produce exactly that behaviour, and r4 removes both:
+
+    1. phase 1 carried an ABSOLUTE height penalty (-w_h |z - z_safe|).  An absolute penalty can be
+       escaped by climbing (and by leaving the phase), so it pays the policy to go UP.  r4 uses a
+       one-sided, bounded penalty against the object height measured when the phase was ENTERED
+       (z_ref), so it only says "do not sink", never "climb".
+    2. phase 2 had NO XY term at all, so the object could drift out of tolerance for free.  r4
+       keeps the XY potential active in EVERY phase - it is a genuine potential, so it cannot be
+       farmed, and it makes "stay over the goal" a permanent objective.
+
+    It also implements the stop-at-contact behaviour measured to be missing: the descent payment
+    stops at the moment the object really touches the goal pad, and a capped contact-hold payment
+    takes over, which is the "recognise support contact and stop descending" signal.
+    """
+
+    # ---- phase 1: one-sided, bounded height hold against the height at phase entry
+    w_hold_height: float = 6.0
+    hold_height_scale_m: float = 0.060
+    # ---- XY potential is always on (all phases)
+    w_xy_all: float = 20.0
+    # ---- phase 2: descent pays only while NOT in contact
+    w_contact_hold: float = 2.0
+    contact_hold_cap: float = 14.0
+    contact_hold_z_tol_m: float = 0.010
+    contact_hold_tilt_max_deg: float = 12.0
+    contact_hold_speed_mps: float = 0.060
+    # ---- phase 3: opening is only welcome from a supported, upright, still state
+    early_open_tilt_max_deg: float = 20.0
+    early_open_speed_mps: float = 0.100
+    #: MEASURED regression (M2.6D): with the opening reward and a wide gripper exploration the
+    #: policy learned "keep the jaws open", grasped 0/30 evaluation episodes (opening 76 mm from
+    #: step 1) and lost the object in 16 steps.  Dropping an object that WAS grasped, while it is
+    #: NOT resting on the goal pad, is therefore charged explicitly in every phase.
+    w_dropped: float = 3.0
+
+
+@dataclass(frozen=True)
 class R1AParams(R1Params):
     """Stage 4a helper: a potential-based 3-D approach to the hold pose above the goal pad.
 
@@ -223,8 +270,9 @@ class R1AParams(R1Params):
 R1A = R1AParams()
 R2 = R2Params()
 R3 = R3SeqParams()
+R4 = R4SeqParams()
 REWARD_VERSIONS: Dict[str, R1Params] = {
-    "r1": R1, "r1a": R1A, "r2-stage4": R2, "r3-seq": R3,
+    "r1": R1, "r1a": R1A, "r2-stage4": R2, "r3-seq": R3, "r4-seq": R4,
 }
 DEFAULT_REWARD_VERSION = "r1"
 
@@ -289,6 +337,10 @@ FEATURE_KEYS = (
     "pay_curriculum_bonus",  # bool: env-gated one-shot sub-skill payment
     "curriculum_bonus",     # float: the amount the env has approved for this step
     "rest_dwell_paid",      # float: cumulative rest-dwell payment so far this episode (capped)
+    # ---- M2.6D (r4-seq)
+    "z_ref_m",              # scalar: object z when the current phase was entered (latched)
+    "contact_hold_paid",    # float: cumulative contact-hold payment this episode (capped)
+    "ever_grasped",         # bool: the object has been held between both pads this episode
 )
 
 
@@ -624,6 +676,140 @@ def reward_v3_seq(f: Mapping[str, Any], params: Any = R3) -> Tuple[float, Dict[s
     return float(total), terms
 
 
+def reward_v4_seq(f: Mapping[str, Any], params: Any = R4) -> Tuple[float, Dict[str, float]]:
+    """M2.6D reward: XY potential always on, bounded one-sided height hold, stop at contact.
+
+    Differences against r3-seq, each one pinned by a measurement (see R4SeqParams):
+
+    * r_xy is paid in EVERY phase (r3 paid it only in phase 1 and had nothing in phase 2, so the
+      object drifted 6 -> 160 mm off the goal for free);
+    * the phase-1 height term is one-sided and bounded, measured against the object height at
+      phase entry (z_ref), so "do not sink" but never "climb" (r3's absolute |-penalty could be
+      escaped by climbing, and both the trained and the untouched checkpoint did exactly that);
+    * the phase-2 descent payment stops the moment the object really touches the goal pad, and a
+      capped contact-hold payment takes over - the measured "recognise support and stop" signal;
+    * phase 3 pays the measured opening increase only from a supported, upright, still state and
+      penalises opening otherwise.
+    """
+    p = params
+    phase = int(f["phase"])
+    held = bool(f["grasp_ok"])
+    goal_dist = float(f["goal_dist_m"])
+    xy_prev = float(f["xy_dist_prev_m"])
+    obj_z = float(f["obj_z"])
+    z_rest = float(f["z_goal_m"])
+    z_ref = float(f.get("z_ref_m", obj_z))
+    z_dist = float(f["z_dist_m"])
+    z_dist_prev = float(f["z_dist_prev_m"])
+    opening = float(f["opening_m"])
+    opening_prev = float(f["opening_prev_m"])
+    on_pad = bool(f["on_goal_pad"])
+    tilt = float(f["tilt_deg"])
+    speed = float(f["speed_mps"]) if "speed_mps" in f else float(f.get("object_speed_mps", 0.0))
+    a = np.clip(np.asarray(f["action"], dtype=float).reshape(-1), -1.0, 1.0)
+    a_prev = np.clip(np.asarray(f["action_prev"], dtype=float).reshape(-1), -1.0, 1.0)
+    tol_xy = float(_dc(p, "release_pose_xy_m", 0.030))
+
+    terms: Dict[str, float] = {}
+    total = 0.0
+
+    # ---- 1. XY potential, every phase (cannot be farmed: it is a potential)
+    clip_xy = float(_dc(p, "xy_delta_clip_m", 0.020))
+    terms["r_xy_progress"] = float(_dc(p, "w_xy_all", 20.0)) * float(
+        np.clip(xy_prev - goal_dist, -clip_xy, clip_xy))
+    total += terms["r_xy_progress"]
+
+    # ---- 2. phase 1: one-sided height hold against the entry height (never "climb")
+    terms["r_height_hold"] = 0.0
+    if phase == 1 and held:
+        sink = max(0.0, z_ref - obj_z)
+        terms["r_height_hold"] = -float(_dc(p, "w_hold_height", 6.0)) * float(
+            np.clip(sink / float(_dc(p, "hold_height_scale_m", 0.060)), 0.0, 1.0))
+        total += terms["r_height_hold"]
+
+    # ---- 3. phase 2: descent pays only ABOVE the support; contact stops the payment
+    terms["r_z_lower"] = 0.0
+    terms["r_invalid_descent"] = 0.0
+    terms["r_lower_floor"] = 0.0
+    terms["r_contact_hold"] = 0.0
+    if phase == 2:
+        if goal_dist > tol_xy:
+            descend = max(0.0, z_dist_prev - z_dist)
+            terms["r_invalid_descent"] = -float(_dc(p, "w_invalid_descent", 10.0)) * float(
+                np.clip(descend / float(_dc(p, "invalid_descent_scale_m", 0.010)), 0.0, 5.0))
+        elif not on_pad:
+            terms["r_z_lower"] = float(_dc(p, "w_z_lower", 30.0)) * float(
+                np.clip(z_dist_prev - z_dist,
+                        -float(_dc(p, "z_delta_clip_m", 0.020)),
+                        float(_dc(p, "z_delta_clip_m", 0.020))))
+        if obj_z < z_rest:
+            terms["r_lower_floor"] = -float(_dc(p, "w_lower_floor", 6.0)) * float(
+                np.clip((z_rest - obj_z) / float(_dc(p, "lower_floor_scale_m", 0.030)), 0.0, 1.0))
+        # the stop signal: real support contact, at the right height, upright and still
+        if (held and on_pad and goal_dist <= tol_xy
+                and abs(obj_z - z_rest) <= float(_dc(p, "contact_hold_z_tol_m", 0.010))
+                and tilt <= float(_dc(p, "contact_hold_tilt_max_deg", 12.0))
+                and speed <= float(_dc(p, "contact_hold_speed_mps", 0.060))):
+            remaining = (float(_dc(p, "contact_hold_cap", 14.0))
+                         - float(f.get("contact_hold_paid", 0.0)))
+            terms["r_contact_hold"] = float(min(float(_dc(p, "w_contact_hold", 2.0)),
+                                                max(0.0, remaining)))
+        total += (terms["r_z_lower"] + terms["r_invalid_descent"] + terms["r_lower_floor"]
+                  + terms["r_contact_hold"])
+
+    # ---- 4. phase 3: release from a supported, upright, still state only
+    terms["r_open_progress"] = 0.0
+    terms["r_early_open"] = 0.0
+    if phase == 3:
+        clip_open = float(_dc(p, "open_delta_clip_m", 0.010))
+        delta_open = float(np.clip(opening - opening_prev, 0.0, clip_open)) / clip_open
+        supported = (on_pad and goal_dist <= tol_xy
+                     and tilt <= float(_dc(p, "early_open_tilt_max_deg", 20.0))
+                     and speed <= float(_dc(p, "early_open_speed_mps", 0.100)))
+        if supported:
+            terms["r_open_progress"] = float(_dc(p, "w_open_progress", 3.0)) * delta_open
+        else:
+            terms["r_early_open"] = -float(_dc(p, "w_early_open", 5.0)) * delta_open
+        total += terms["r_open_progress"] + terms["r_early_open"]
+
+    # ---- 5. keepers and penalties (all phases)
+    terms["r_dropped"] = 0.0
+    if (bool(f.get("ever_grasped", False)) and not held
+            and not (on_pad and goal_dist <= tol_xy)):
+        terms["r_dropped"] = -float(_dc(p, "w_dropped", 3.0))
+        total += terms["r_dropped"]
+    terms["r_grasp_keep"] = 0.0
+    terms["r_tilt_keep"] = 0.0
+    if phase in (1, 2) and held:
+        terms["r_tilt_keep"] = -float(_dc(p, "w_tilt_keep", 0.5)) * float(
+            np.clip(tilt / float(_dc(p, "tilt_scale_deg", 30.0)), 0.0, 1.0))
+    elif phase in (1, 2) and not held:
+        terms["r_grasp_keep"] = -float(_dc(p, "w_grasp_lost", 0.5))
+    total += terms["r_grasp_keep"] + terms["r_tilt_keep"]
+
+    force_over = max(0.0, float(f["force_total_n"]) - float(_dc(p, "force_soft_n", 5.0)))
+    terms["r_force"] = -float(_dc(p, "w_contact_force", 0.02)) * min(
+        force_over, float(_dc(p, "force_penalty_cap_n", 25.0)))
+    terms["r_penetration"] = (-float(_dc(p, "penetration_penalty", 2.0))
+                              if float(f["penetration_m"]) > float(_dc(p, "penetration_eps_m", 0.004))
+                              else 0.0)
+    terms["r_effort"] = -float(_dc(p, "w_action", 0.05)) * float(np.mean(a * a))
+    terms["r_smooth"] = -float(_dc(p, "w_smooth", 0.02)) * float(np.sum((a - a_prev) ** 2))
+    total += (terms["r_force"] + terms["r_penetration"] + terms["r_effort"] + terms["r_smooth"])
+
+    # ---- 6. environment-gated one-shots
+    terms["success_bonus"] = (float(_dc(p, "success_bonus", 40.0))
+                              if bool(f["pay_success_bonus"]) else 0.0)
+    terms["release_bonus"] = (float(_dc(p, "release_bonus", 20.0))
+                              if (bool(f["pay_release_bonus"]) and bool(f["release_ok"])) else 0.0)
+    terms["curriculum_bonus"] = (float(f.get("curriculum_bonus", 0.0))
+                                 if bool(f["pay_curriculum_bonus"]) else 0.0)
+    total += terms["success_bonus"] + terms["release_bonus"] + terms["curriculum_bonus"]
+
+    terms["total"] = float(total)
+    return float(total), terms
+
+
 def compute_reward(f: Mapping[str, Any], version: str = DEFAULT_REWARD_VERSION,
                    params: Any = None) -> Tuple[float, Dict[str, float]]:
     """Dispatch by version string.  R1 is frozen; r2-stage4 adds only the two terms above."""
@@ -646,4 +832,6 @@ def compute_reward(f: Mapping[str, Any], version: str = DEFAULT_REWARD_VERSION,
         return reward_v2_stage4(f, p)
     if version == "r3-seq":
         return reward_v3_seq(f, p)
+    if version == "r4-seq":
+        return reward_v4_seq(f, p)
     raise ValueError(version)
