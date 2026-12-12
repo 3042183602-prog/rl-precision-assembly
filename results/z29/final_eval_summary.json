@@ -1,0 +1,328 @@
+{
+ "skill": "results/z29/insert_dagger2/final_insert_skill.pt",
+ "handoff_xy_mm": 6.0,
+ "nominal": {
+  "seed": 94000,
+  "success": false,
+  "steps": 500,
+  "handoff_step": 73,
+  "depth_max_mm": 0.0,
+  "depth_final_mm": 0.0,
+  "tilt_deg": 89.99999990884467,
+  "xy_mm": 318.46595000563747
+ },
+ "pose_dr": {
+  "episodes": 30,
+  "success": 13,
+  "rate": 0.43333333333333335,
+  "wilson": [
+   0.274,
+   0.608
+  ],
+  "steps_mean": 318.73333333333335,
+  "depth_final_mm_mean": 8.58371132799961,
+  "handoffs": 24,
+  "rows": [
+   {
+    "seed": 97000,
+    "success": true,
+    "steps": 71,
+    "handoff_step": 59,
+    "depth_max_mm": 21.23570541857639,
+    "depth_final_mm": 19.80927573125424,
+    "tilt_deg": 0.007484142777777221,
+    "xy_mm": 0.2495845003252734
+   },
+   {
+    "seed": 97001,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 56,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999984558134,
+    "xy_mm": 605.3323950491452
+   },
+   {
+    "seed": 97002,
+    "success": true,
+    "steps": 72,
+    "handoff_step": 59,
+    "depth_max_mm": 22.26386039010314,
+    "depth_final_mm": 19.810659705257137,
+    "tilt_deg": 0.012021664829872701,
+    "xy_mm": 0.25304289938273744
+   },
+   {
+    "seed": 97003,
+    "success": true,
+    "steps": 71,
+    "handoff_step": 60,
+    "depth_max_mm": 21.86581880027144,
+    "depth_final_mm": 19.810375430344973,
+    "tilt_deg": 0.008637092094171296,
+    "xy_mm": 0.13427575155209118
+   },
+   {
+    "seed": 97004,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 75,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999983486879,
+    "xy_mm": 371.53281253734633
+   },
+   {
+    "seed": 97005,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 75,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999983682207,
+    "xy_mm": 474.4372988700095
+   },
+   {
+    "seed": 97006,
+    "success": true,
+    "steps": 71,
+    "handoff_step": 59,
+    "depth_max_mm": 21.727713871744214,
+    "depth_final_mm": 19.80781992718905,
+    "tilt_deg": 0.007636546825547616,
+    "xy_mm": 0.07315842648541362
+   },
+   {
+    "seed": 97007,
+    "success": true,
+    "steps": 131,
+    "handoff_step": 92,
+    "depth_max_mm": 22.38362682227396,
+    "depth_final_mm": 19.808582515721373,
+    "tilt_deg": 0.013272395962408267,
+    "xy_mm": 0.25851826423123875
+   },
+   {
+    "seed": 97008,
+    "success": true,
+    "steps": 68,
+    "handoff_step": 56,
+    "depth_max_mm": 20.374011670484137,
+    "depth_final_mm": 19.80820462200661,
+    "tilt_deg": 0.008425838615439933,
+    "xy_mm": 0.24536602956182701
+   },
+   {
+    "seed": 97009,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 1.439516496531961,
+    "xy_mm": 24.53741803481326
+   },
+   {
+    "seed": 97010,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 1.567766555252478,
+    "xy_mm": 25.939631679301495
+   },
+   {
+    "seed": 97011,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 0.7597298765177706,
+    "xy_mm": 29.165102108309835
+   },
+   {
+    "seed": 97012,
+    "success": true,
+    "steps": 70,
+    "handoff_step": 60,
+    "depth_max_mm": 20.863096713365003,
+    "depth_final_mm": 19.808491924677707,
+    "tilt_deg": 0.011038913977718204,
+    "xy_mm": 0.12894000585357854
+   },
+   {
+    "seed": 97013,
+    "success": true,
+    "steps": 65,
+    "handoff_step": 54,
+    "depth_max_mm": 20.906836668213693,
+    "depth_final_mm": 19.80492040798293,
+    "tilt_deg": 0.0030072208222500633,
+    "xy_mm": 0.16440993518643152
+   },
+   {
+    "seed": 97014,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 100,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 0.011032750843805778,
+    "xy_mm": 5.667773658287799
+   },
+   {
+    "seed": 97015,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 109,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999982308213,
+    "xy_mm": 265.21572674561315
+   },
+   {
+    "seed": 97016,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 1.3516903205171942,
+    "xy_mm": 26.754570351695804
+   },
+   {
+    "seed": 97017,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 57,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999985593269,
+    "xy_mm": 723.7067015095838
+   },
+   {
+    "seed": 97018,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 59,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.98624806499063,
+    "xy_mm": 27.530154757391223
+   },
+   {
+    "seed": 97019,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 58,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999981669853,
+    "xy_mm": 183.1346527226593
+   },
+   {
+    "seed": 97020,
+    "success": true,
+    "steps": 176,
+    "handoff_step": 92,
+    "depth_max_mm": 21.369939790730154,
+    "depth_final_mm": 19.809545270710828,
+    "tilt_deg": 0.010736678189560835,
+    "xy_mm": 0.17648993224795936
+   },
+   {
+    "seed": 97021,
+    "success": true,
+    "steps": 67,
+    "handoff_step": 56,
+    "depth_max_mm": 20.589371290067326,
+    "depth_final_mm": 19.807726689441253,
+    "tilt_deg": 0.009833968600501088,
+    "xy_mm": 0.25002871982320685
+   },
+   {
+    "seed": 97022,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 101,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 89.99999987010919,
+    "xy_mm": 150.76961793332674
+   },
+   {
+    "seed": 97023,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 101,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 0.01532713382563671,
+    "xy_mm": 5.746864378137501
+   },
+   {
+    "seed": 97024,
+    "success": true,
+    "steps": 64,
+    "handoff_step": 55,
+    "depth_max_mm": 24.088354941125544,
+    "depth_final_mm": 19.808211957045575,
+    "tilt_deg": 0.01021654631856165,
+    "xy_mm": 0.2443867769039101
+   },
+   {
+    "seed": 97025,
+    "success": true,
+    "steps": 64,
+    "handoff_step": 54,
+    "depth_max_mm": 23.589414267628506,
+    "depth_final_mm": 19.808985360828036,
+    "tilt_deg": 0.007505050902030367,
+    "xy_mm": 0.2434952428978459
+   },
+   {
+    "seed": 97026,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 1.5001871091379873,
+    "xy_mm": 26.046789485182913
+   },
+   {
+    "seed": 97027,
+    "success": false,
+    "steps": 500,
+    "handoff_step": 187,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 4.192440181038532,
+    "xy_mm": 1.895921199683635
+   },
+   {
+    "seed": 97028,
+    "success": true,
+    "steps": 72,
+    "handoff_step": 61,
+    "depth_max_mm": 22.382513475853017,
+    "depth_final_mm": 19.808540297528545,
+    "tilt_deg": 0.008777589066998224,
+    "xy_mm": 0.12268489264106021
+   },
+   {
+    "seed": 97029,
+    "success": false,
+    "steps": 500,
+    "handoff_step": -1,
+    "depth_max_mm": 0.0,
+    "depth_final_mm": 0.0,
+    "tilt_deg": 0.7840749572805616,
+    "xy_mm": 29.13577084194262
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "composite_nominal_failure_seed94000.mp4": {
+  "policy": "carry student (DAgger r3) + learned insert skill (M2.9 DAgger)",
+  "condition": "nominal",
+  "seed": 94000,
+  "success": false,
+  "steps": 500,
+  "handoff_step": 73,
+  "depth_mm": 0.0,
+  "tilt_deg": 89.99999990884467,
+  "frames": 500,
+  "fps": 25,
+  "label": "FAILURE",
+  "note": "continuous from the original reset; expert never acts (labels only in training)"
+ },
+ "composite_pose_dr_success_seed97000.mp4": {
+  "policy": "carry student (DAgger r3) + learned insert skill (M2.9 DAgger)",
+  "condition": "pose_dr",
+  "seed": 97000,
+  "success": true,
+  "steps": 71,
+  "handoff_step": 59,
+  "depth_mm": 19.80927573125424,
+  "tilt_deg": 0.007484142777777221,
+  "frames": 71,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset; expert never acts (labels only in training)"
+ },
+ "composite_pose_dr_success_seed97003.mp4": {
+  "policy": "carry student (DAgger r3) + learned insert skill (M2.9 DAgger)",
+  "condition": "pose_dr",
+  "seed": 97003,
+  "success": true,
+  "steps": 71,
+  "handoff_step": 60,
+  "depth_mm": 19.810375430344973,
+  "tilt_deg": 0.008637092094171296,
+  "frames": 71,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset; expert never acts (labels only in training)"
+ }
+}
