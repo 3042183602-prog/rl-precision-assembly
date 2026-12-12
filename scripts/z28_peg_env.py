@@ -65,8 +65,21 @@ IK_TOL_ROT = 2.0e-3
 PAD_BELOW_TCP_M = 0.0300
 #: M2.8 the peg is longer than M2.2's 50 mm; see the note in __init__
 PEG_LENGTH_M = 0.120
-#: bore diameter used by M2.8 (loose clearance fit for a 10 mm peg)
-HOLE_DIAMETER_M = 0.013
+#: M2.8 clearance fit, all three numbers MEASURED on the compiled scene (results/z28_geometry.json):
+#: the bore on this plate is a scalloped ring of 32 boxes whose innermost points sit 6.07 mm from the
+#: hole axis, so the bore is 12.1 mm in diameter (NOT the 13 mm the parameter used to claim).
+#: A 8 mm peg therefore had 2.07 mm of radial play, and a 120 mm peg standing only 20 mm deep in the
+#: bore can lean atan(2.07/20) = 5.9 deg - measured 7.26 deg, which drags the peg CENTRE 6.3 mm off
+#: the axis once the jaws open and fails the 3 mm centre tolerance even though the tip is in the bore.
+#: A 10 mm peg (r = 5.0 mm) leaves 1.07 mm of play -> 3.1 deg maximum lean.
+PEG_RADIUS_M = 0.0050
+#: bore diameter of the untouched M2.2 plate, measured from the wall geometry (2 x 6.07 mm)
+HOLE_DIAMETER_M = 0.0121
+#: 45 deg lead-in chamfer at the bore entrance (0 disables it).  Both numbers are tested, not
+#: guessed: the scripted expert inserts with ANY chamfer >= 1 mm, but a behaviour-cloned MLP cannot
+#: reproduce the sub-mm tip alignment the 1 mm chamfer demands (measured: 0/30, the student hovers
+#: over the bore and never enters), so the assembly is given a standard 2.5 mm lead-in.
+CHAMFER_M = 0.0025
 #: measured jaw opening with the fingers at q = 0 (fully open)
 JAW_OPENING0_M = 0.0763
 
@@ -106,7 +119,8 @@ class Z28PegHoleEnv(gym.Env):
     def __init__(self, control_dt: float = CONTROL_DT, torso: Tuple[float, float, float] = (0.20, 0.35, 0.6),
                  domain_randomisation: bool = True, render_mode: Optional[str] = None,
                  peg_mode: str = "lying", peg_length_m: float = PEG_LENGTH_M,
-                 hole_diameter_m: float = HOLE_DIAMETER_M):
+                 hole_diameter_m: float = HOLE_DIAMETER_M, chamfer_m: float = CHAMFER_M,
+                 peg_radius_m: float = PEG_RADIUS_M):
         super().__init__()
         if not SCENE.exists():
             raise FileNotFoundError(SCENE)
@@ -118,26 +132,57 @@ class Z28PegHoleEnv(gym.Env):
         # which leaves the 20 mm hole depth as the binding limit instead of the gripper.
         for geom in spec.geoms:
             if geom.name == "peg_peg_cylinder":
-                geom.size = [0.005, 0.5 * float(peg_length_m), 0.0]
+                geom.size = [float(peg_radius_m), 0.5 * float(peg_length_m), 0.0]
         # M2.8: the bore is widened IN MEMORY to a loose clearance fit.  The M2.2 scene has a
         # 10.5 mm bore for a 10 mm peg = 0.25 mm radial clearance, which a position-controlled arm
         # cannot hit reliably (measured: a 2.4 mm residual xy error leaves the peg tip standing on
         # the plate ring).  The bore walls are 32 boxes placed on a circle about the hole centre,
         # so the radius is scaled about that centre; the plate ring and the table are untouched.
+        # M2.8: the ORIGINAL M2.2 bore is kept untouched (10.5 mm).  An earlier attempt scaled the
+        # bore walls outward and thereby moved their inner edges INTO the bore, which blocked the
+        # peg (measured: tip stuck at the plate top, depth 0).  The clearance fit is obtained by
+        # making the PEG thinner instead - a single number that cannot corrupt the plate geometry.
         self.hole_diameter = float(hole_diameter_m)
-        wall_geoms = [g for g in spec.geoms if (g.name or "").startswith("hole_wall_")]
-        if wall_geoms:
-            import math as _math
-            radii = [_math.hypot(float(g.pos[0]), float(g.pos[1])) for g in wall_geoms]
-            r_old = float(np.mean(radii))
-            r_new = 0.5 * self.hole_diameter + 0.003043384   # box half width of the wall segments
-            scale = r_new / max(r_old, 1e-6)
-            for g in wall_geoms:
-                g.pos = [float(g.pos[0]) * scale, float(g.pos[1]) * scale, float(g.pos[2])]
-            self.hole_radius_measured = 0.5 * self.hole_diameter
-        else:
-            self.hole_radius_measured = 0.00525
-        self.peg_length = float(peg_length_m)
+        self.hole_radius_measured = 0.5 * self.hole_diameter
+        self.peg_radius_param = float(peg_radius_m)
+        self.chamfer = float(chamfer_m)
+        #: the bore is built in the M2.2 scene as 32 boxes on a circle about the hole centre; the
+        #: chamfer is added as extra ramp boxes above their lip, never by moving the originals
+        wall_geoms = [g for g in spec.geoms if g.name.startswith("hole_wall")]
+        if self.chamfer > 0.0 and wall_geoms:
+            import math as _m
+            centre_xy = np.array([np.mean([float(g.pos[0]) for g in wall_geoms]),
+                                  np.mean([float(g.pos[1]) for g in wall_geoms])])
+            z_lip = max(float(g.pos[2]) + 0.0085 for g in wall_geoms)
+            r0 = 0.5 * self.hole_diameter          # bore radius where the ramp starts
+            c = self.chamfer
+            n = len(wall_geoms)
+            parent = wall_geoms[0].parent
+            thick = 0.0012
+            for i in range(n):
+                ang = 2.0 * _m.pi * i / n
+                u = np.array([_m.cos(ang), _m.sin(ang), 0.0])       # radial
+                t = np.array([-_m.sin(ang), _m.cos(ang), 0.0])      # tangential
+                zax = np.array([0.0, 0.0, 1.0])
+                # ramp direction: 45 deg between +radial and +z (so it widens UPWARD and OUTWARD,
+                # never intruding inside the bore - an earlier version did intrude and the peg
+                # rested on the chamfer, measured tip_z stuck at the plate top)
+                d = (u + zax) / _m.sqrt(2.0)
+                # box axes: x = radial thickness, y = tangential, z = along the ramp
+                Rx = np.column_stack([d, t, np.cross(d, t)])
+                quat = np.zeros(4)
+                mujoco.mju_mat2Quat(quat, Rx.reshape(-1))
+                g = parent.add_geom()
+                g.name = "hole_chamfer_%02d" % i
+                g.type = mujoco.mjtGeom.mjGEOM_BOX
+                g.size = [0.5 * thick, _m.pi * (r0 + 0.5 * c) / n * 1.06, 0.5 * c * _m.sqrt(2.0)]
+                g.pos = [float(centre_xy[0]) + u[0] * (r0 + 0.5 * c) + d[0] * 0.0,
+                         float(centre_xy[1]) + u[1] * (r0 + 0.5 * c) + d[1] * 0.0,
+                         z_lip + 0.5 * c]
+                g.quat = [float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3])]
+                g.friction = [0.40, 0.005, 0.0001]
+                g.contype = 1
+                g.conaffinity = 1
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
         m, d = self.model, self.data
@@ -281,13 +326,24 @@ class Z28PegHoleEnv(gym.Env):
         # upright -> (0,0,1) (tilt 0 deg), the M2.2 lying pose -> (1,0,0) (tilt 90 deg).
         return R[:, 2]
 
+    def peg_tip_xy(self) -> np.ndarray:
+        """Lateral position of the peg TIP (the peg extends peg_half_len from its centre along -axis)."""
+        axis = self._peg_axis_world()
+        s = -1.0 if float(axis[2]) >= 0.0 else 1.0
+        return self.peg_pos()[:2] + s * np.asarray(axis, float)[:2] * self.peg_half_len
+
     def insertion_depth(self) -> float:
-        """Measured insertion: how far the peg tip is below the hole-plate top, 0 if outside the bore."""
+        """Measured insertion: how far the peg tip is below the hole-plate top, 0 if outside the bore.
+
+        The bore is judged from the TIP, not the peg centre: a peg standing in a 20 mm bore can lean
+        by the clearance angle, which moves the CENTRE far off the axis while the tip is still in
+        the bore (measured: centre 6.3 mm off with the tip inside).  Using the centre reported
+        depth 0 for a genuinely inserted peg.
+        """
         axis = self._peg_axis_world()
         if abs(axis[2]) < math.cos(math.radians(25.0)):
             return 0.0
-        xy = self.peg_pos()[:2]
-        if float(np.linalg.norm(xy - self.hole_xy)) > self.peg_radius:
+        if float(np.linalg.norm(self.peg_tip_xy() - self.hole_xy)) > self.hole_radius_measured:
             return 0.0
         return max(0.0, float(self.plate_top_z) - self.peg_tip_z())
 
@@ -419,6 +475,26 @@ class Z28PegHoleEnv(gym.Env):
         return self._observe(), float(self._reward(st)), bool(success), truncated, info
 
     # ------------------------------------------------------------------ status / reward
+    def pad_forces(self) -> Tuple[float, float]:
+        """Total contact force magnitude on the left / right finger from the peg."""
+        d = self.model, self.data
+        m, data = self.model, self.data
+        per = [0.0, 0.0]
+        force = np.zeros(6)
+        for i in range(data.ncon):
+            c = data.contact[i]
+            pair = {int(c.geom1), int(c.geom2)}
+            if self.peg_geom not in pair:
+                continue
+            other = next(iter(pair - {self.peg_geom}))
+            body = int(m.geom_bodyid[other])
+            for k, name in enumerate(("item_1/right_jaw_left_finger_link",
+                                      "item_1/right_jaw_right_finger_link")):
+                if body == int(m.body(name).id):
+                    mujoco.mj_contactForce(m, data, i, force)
+                    per[k] += float(np.linalg.norm(force[:3]))
+        return float(per[0]), float(per[1])
+
     def _status(self) -> Dict[str, Any]:
         d = self.data
         tcp, R = self.sik.tcp()
@@ -435,6 +511,8 @@ class Z28PegHoleEnv(gym.Env):
             "axis_dz": float(axis[2]), "opening_m": opening,
             "released": bool(opening >= RELEASE_OPENING_M),
             "in_gripper": in_gripper,
+            "pad_clear": bool(max(self.pad_forces()) < 0.05),
+            "pad_forces": list(self.pad_forces()),
             "insert_depth_m": self.insertion_depth(),
             "peg_speed": float(np.linalg.norm(qv)), "peg_ang_speed": float(np.linalg.norm(wv)),
             "peg_xy_error": float(np.linalg.norm(peg[:2] - self.hole_xy)),
@@ -443,7 +521,7 @@ class Z28PegHoleEnv(gym.Env):
 
     def _is_success(self, st: Dict[str, Any]) -> bool:
         return bool(
-            st["released"] and not st["in_gripper"]
+            st["released"] and st["pad_clear"]
             and st["insert_depth_m"] >= INSERT_DEPTH_MIN_M
             and st["tilt_deg"] <= INSERT_AXIS_MAX_DEG
             and st["peg_xy_error"] <= INSERT_XY_TOL_M

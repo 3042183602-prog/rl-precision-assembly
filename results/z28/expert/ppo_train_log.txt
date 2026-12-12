@@ -1,0 +1,16 @@
+[ppo] actor initialised from results/z28/dagger/round03/student_dagger_r3.pt; kl_coef 0.10 bc_coef 0.20 log_std -2.0
+[eval before:nominal] nominal 0/8  steps 700.0
+[eval before:pose_dr] pose_dr 0/8  steps 700.0
+[eval chunk15:nominal] nominal 0/8  steps 700.0
+[eval chunk15:pose_dr] pose_dr 0/8  steps 700.0
+  chunk  15  steps  30720  kl_ref 0.121  bc_aux 0.0059  wall 156s
+   new best pose-DR 0/8 -> results/z28/ppo/best.zip
+[eval chunk30:nominal] nominal 0/8  steps 700.0
+[eval chunk30:pose_dr] pose_dr 0/8  steps 700.0
+  chunk  30  steps  61440  kl_ref 0.062  bc_aux 0.0058  wall 333s
+[eval chunk45:nominal] nominal 0/8  steps 700.0
+[eval chunk45:pose_dr] pose_dr 0/8  steps 700.0
+  chunk  45  steps  92160  kl_ref 0.055  bc_aux 0.0054  wall 448s
+[eval chunk60:nominal] nominal 0/8  steps 700.0
+[eval chunk60:pose_dr] pose_dr 0/8  steps 700.0
+  chunk  60  steps 122880  kl_ref 0.056  bc_aux 0.0057  wall 566s

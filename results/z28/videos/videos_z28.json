@@ -1,0 +1,54 @@
+{
+ "expert_nominal_success_seed21000.mp4": {
+  "policy": "scripted expert (PegExpertLabeler)",
+  "condition": "expert_nominal",
+  "seed": 21000,
+  "success": true,
+  "steps": 103,
+  "depth_mm": 19.80808442728338,
+  "tilt_deg": 0.007559180919015153,
+  "frames": 103,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset, expert on (reference solution)"
+ },
+ "expert_pose_dr_success_seed21000.mp4": {
+  "policy": "scripted expert (PegExpertLabeler)",
+  "condition": "expert_pose_dr",
+  "seed": 21000,
+  "success": true,
+  "steps": 102,
+  "depth_mm": 19.80833228885609,
+  "tilt_deg": 0.00994153520353228,
+  "frames": 102,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous from the original reset, expert on (reference solution)"
+ },
+ "student_pose_dr_failure_seed94000.mp4": {
+  "policy": "DAgger round03 student",
+  "condition": "student_pose_dr",
+  "seed": 94000,
+  "success": false,
+  "steps": 700,
+  "depth_mm": 0.0,
+  "tilt_deg": 0.8211956130460681,
+  "frames": 700,
+  "fps": 25,
+  "label": "FAILURE",
+  "note": "continuous from the original reset, student only (no expert in the loop)"
+ },
+ "student_nominal_failure_seed94000.mp4": {
+  "policy": "DAgger round03 student",
+  "condition": "student_nominal",
+  "seed": 94000,
+  "success": false,
+  "steps": 700,
+  "depth_mm": 0.0,
+  "tilt_deg": 0.9339658562911443,
+  "frames": 700,
+  "fps": 25,
+  "label": "FAILURE",
+  "note": "continuous from the original reset, student only (no expert in the loop)"
+ }
+}

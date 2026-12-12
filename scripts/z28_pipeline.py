@@ -58,8 +58,13 @@ CSV_FLAGS = STAGE_KEYS + ("success",)
 
 # --------------------------------------------------------------------------- small helpers
 def make_env(dr: bool = True) -> Z28PegHoleEnv:
-    """Create the peg environment with the requested domain-randomisation setting."""
-    return Z28PegHoleEnv(domain_randomisation=bool(dr))
+    """Create the peg environment with the requested domain-randomisation setting.
+
+    The task configuration is pinned here (upright 120 mm peg, no env defaults) so the dataset,
+    the students and the evaluation all see the SAME task: the env's own default is the M2.2
+    "lying" peg pose, which cannot be inserted at all.
+    """
+    return Z28PegHoleEnv(domain_randomisation=bool(dr), peg_mode="upright", peg_length_m=0.120)
 
 
 EnvFactory = Callable[..., Any]

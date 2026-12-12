@@ -1,0 +1,25 @@
+{
+ "dataset": "results/z28/dataset/aggregate.npz",
+ "epochs": 150,
+ "phase_coef": 1.0,
+ "nominal": {
+  "episodes": 30,
+  "success": 0,
+  "wilson": [
+   0.0,
+   0.114
+  ],
+  "steps_mean": 700.0,
+  "depth_max_mm_mean": 0.0
+ },
+ "pose_dr": {
+  "episodes": 30,
+  "success": 0,
+  "wilson": [
+   0.0,
+   0.114
+  ],
+  "steps_mean": 700.0,
+  "depth_max_mm_mean": 0.0
+ }
+}

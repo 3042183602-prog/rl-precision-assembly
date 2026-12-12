@@ -1,0 +1,122 @@
+{
+ "bc": {
+  "nominal": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  },
+  "pose_dr": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  }
+ },
+ "dagger_r1": {
+  "nominal": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  },
+  "pose_dr": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  }
+ },
+ "dagger_r2": {
+  "nominal": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  },
+  "pose_dr": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  }
+ },
+ "dagger_r3": {
+  "nominal": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  },
+  "pose_dr": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  }
+ },
+ "dagger_r4": {
+  "nominal": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  },
+  "pose_dr": {
+   "success": 0,
+   "episodes": 30,
+   "wilson": [
+    0.0,
+    0.114
+   ],
+   "steps_mean": 700.0,
+   "inserted": 0,
+   "lifted": 30
+  }
+ }
+}
