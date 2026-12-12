@@ -39,7 +39,14 @@ from z28_expert import PegExpertLabeler
 from z28_pipeline import make_env
 
 #: phases of the expert that may be used as a handoff point
-HANDOFF_PHASES = ("insert", "over_hole", "lift", "grasp")
+HANDOFF_PHASES = ("insert", "over_hole", "lift", "grasp", "stall")
+
+#: M2.10: the CARRY student parks the peg ~1.6 mm above the plate and 1.6-11 mm off the bore axis,
+#: which is far outside the expert hover the M2.9 insert skill was trained on (10 mm above the plate).
+#: A "stall" handoff reproduces exactly that deployment state by running the frozen carry student
+#: until its tip error stops improving, so the insert skill can be trained where it actually has to act.
+CARRY_STUDENT_PATH = "results/z28/dagger/round03/student_dagger_r3.pt"
+STALL_STEPS = 6
 
 
 class Z29HandoffEnv(gym.Wrapper):
@@ -68,6 +75,7 @@ class Z29HandoffEnv(gym.Wrapper):
         self._warmup_phase = ""
         self._phi = 0.0
         self._handoff_extra = 0
+        self._carry = None
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -96,13 +104,53 @@ class Z29HandoffEnv(gym.Wrapper):
         self._warmup_phase = reached
         return obs, info
 
+    def _student_stall_warmup(self, seed: Optional[int]) -> Tuple[np.ndarray, Dict]:
+        """Run the FROZEN carry student until its tip error stalls, then hand over.
+
+        This is the deployment distribution of the insert skill: the student brings the peg to the
+        bore, parks ~1.6 mm above the plate (measured) and stops improving.  Real physics throughout -
+        the student's own actions produce the state, nothing is written.
+        """
+        from z28_pipeline import load_student, make_policy
+        if self._carry is None:
+            self._carry = make_policy(load_student(CARRY_STUDENT_PATH))
+        obs = self.base._observe()
+        best, stall = 1e9, 0
+        info: Dict = {}
+        # the student needs ~20 low-level steps just to reach and close on the peg before its carry
+        # can stall, so the loop bound has to cover reach + grasp + carry
+        for _ in range(80):
+            st = self.base._status()
+            tip = float(np.linalg.norm(self.base.peg_tip_xy() - self.base.hole_xy))
+            held = bool(st["in_gripper"]) and float(st["opening_m"]) < 0.045
+            # the tip-error stall only means anything once the peg has actually been LIFTED off the
+            # table: during the approach the error plateaus for long stretches and would otherwise
+            # be mistaken for the carry stall (measured: handoff at tip 193 mm, peg still on the table)
+            lifted = float(st["peg_pos"][2]) > float(self.base.plate_top_z) + 0.03
+            if not lifted:
+                stall = 0
+            elif tip < best - 2e-4:
+                best, stall = tip, 0
+            else:
+                stall += 1
+            near_hole = tip <= 0.030          # only a peg that has reached the bore can "stall"
+            if held and lifted and near_hole and (tip <= 0.006 or stall >= STALL_STEPS):
+                break
+            obs, _r, term, trunc, info = self.base.step(self._carry(obs))
+            if term or trunc:
+                break
+        self._warmup_phase = "stall"
+        return obs, dict(info)
+
     # ------------------------------------------------------------------ gym API
     def reset(self, *, seed: Optional[int] = None, options: Optional[Dict] = None):
         options = dict(options or {})
         jitter = options.pop("peg_jitter", 1.0 if self.base.domain_randomisation else 0.0)
         obs, info = self.base.reset(seed=seed, options={"peg_jitter": jitter, **options})
         self._handoff_extra = 0
-        if self.handoff is not None:
+        if self.handoff == "stall":
+            obs, info = self._student_stall_warmup(seed)
+        elif self.handoff is not None:
             lab = PegExpertLabeler(self.base)
             obs, info = self._expert_warmup(self.handoff, lab)
             if self.handoff_extra_max > 0:
@@ -202,6 +250,8 @@ STAGE_DEFAULTS = {
     #: graded widening of the start state: the lateral error the learner must close grows stage by stage
     "insert_mid": {"max_steps": 180, "handoff_extra_min": 12, "handoff_extra_max": 30},
     "insert": {"max_steps": 200, "handoff_extra_min": 0, "handoff_extra_max": 20},
+    #: M2.10: hand over from the carry student's own stall state (deployment distribution)
+    "stall": {"max_steps": 240, "handoff_extra_min": 0, "handoff_extra_max": 0},
     "over_hole": {"max_steps": 250, "handoff_extra_max": 0},
     "lift": {"max_steps": 320, "handoff_extra_max": 0},
     "grasp": {"max_steps": 400, "handoff_extra_max": 0},
@@ -212,7 +262,8 @@ STAGE_DEFAULTS = {
 def stage_env(name: str, dr: bool = True) -> Z29HandoffEnv:
     """Build a stage env by name (insert | over_hole | lift | grasp | full)."""
     key = name if name in STAGE_DEFAULTS else "full"
-    handoff = "insert" if key in ("insert_near", "insert_mid") else (None if key == "full" else key)
+    handoff = ("insert" if key in ("insert_near", "insert_mid")
+               else ("stall" if key == "stall" else (None if key == "full" else key)))
     cfg = STAGE_DEFAULTS[key]
     return make_handoff_env(handoff, cfg["max_steps"], dr=dr,
                             handoff_extra_max=cfg.get("handoff_extra_max", 0),

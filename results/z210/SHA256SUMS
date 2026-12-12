@@ -1,0 +1,4 @@
+22ce3dcac4c5a5508637934789e90707fc1d5978ee201b84c4e4f30d180d5bc3  ./insert_stall2_summary.json
+87d8f86046f958166def65fcb088eb05b4c75d4d627c8a91d2ac237628f85373  ./logs/dagger_stall2_log.txt
+da4823297ccf4802b7f449d4946034e53f343bb432edbfb2182cd520f5359cbc  ./logs/dagger_stall_log.txt
+4efdb986d6dd57fa788362093b198adbfeb663e875b330850bf98c17782c2dc5  ./logs/hier_ppo_log.txt

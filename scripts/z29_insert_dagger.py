@@ -122,8 +122,9 @@ def train_net(obs: np.ndarray, act: np.ndarray, net: InsertNet, epochs: int, lr:
         return float(nn.functional.mse_loss(net(X), Y))
 
 
-def evaluate_insert(net: InsertNet, episodes: int, seed_base: int, dr: bool = True) -> Dict[str, Any]:
-    env = stage_env("insert", dr=dr)
+def evaluate_insert(net: InsertNet, episodes: int, seed_base: int, dr: bool = True,
+                    stage: str = "insert") -> Dict[str, Any]:
+    env = stage_env(stage, dr=dr)
     pol = policy_from(net)
     rows = [rollout(env, pol, seed_base + i)[0] for i in range(episodes)]
     env.close()
@@ -138,7 +139,7 @@ def evaluate_insert(net: InsertNet, episodes: int, seed_base: int, dr: bool = Tr
 
 def rollout_composite(env, student_pol, insert_pol, seed: int,
                       teacher: Optional[InsertTeacher] = None, collect: bool = False,
-                      force_gripper_closed: bool = False):
+                      force_gripper_closed: bool = False, stall_steps: int = 10):
     """Full task: the student carries, the learned insert skill finishes; labels come from the teacher.
 
     This is what removes the distribution shift: the states the insert skill must act on are produced
@@ -151,12 +152,23 @@ def rollout_composite(env, student_pol, insert_pol, seed: int,
     states: List[np.ndarray] = []
     labels: List[np.ndarray] = []
     steps, depth_max, handoff = 0, 0.0, -1
+    best_tip, stall = 1e9, 0
     while True:
         st = env.base._status()
         tip_err = float(np.linalg.norm(env.base.peg_tip_xy() - env.base.hole_xy))
         in_insert = bool(st["in_gripper"]) and float(st["peg_pos"][2]) > env.base.plate_top_z
-        if in_insert and tip_err <= HANDOFF_XY_M and handoff < 0:
-            handoff = steps
+        # MEASURED handoff trigger: the carry student brings the peg to within ~7.5 mm of the bore and
+        # then STOPS improving (it never reaches the 6 mm the M2.9 latch used), so a pure 6 mm trigger
+        # leaves the insert skill blind exactly where it has to act.  We therefore also hand over on a
+        # measured STALL (no tip-error improvement for stall_steps) - still a state measurement, no
+        # object write, and it is only used to COLLECT training data; the executed policy is the MLP.
+        if in_insert:
+            if tip_err < best_tip - 2e-4:
+                best_tip, stall = tip_err, 0
+            else:
+                stall += 1
+            if handoff < 0 and (tip_err <= HANDOFF_XY_M or stall >= stall_steps):
+                handoff = steps
         # the student owns the whole carry; the learned insert skill takes over ONLY at the handoff
         # (using it as soon as the peg is held anywhere above the plate destroys the carry)
         action = insert_pol(obs) if handoff >= 0 else student_pol(obs)
@@ -253,9 +265,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--eval-episodes", type=int, default=12)
     ap.add_argument("--final-episodes", type=int, default=30)
     ap.add_argument("--init", default="", help="optional insert-skill checkpoint to start from")
-    ap.add_argument("--mode", default="both", choices=("subskill", "composite", "both"),
-                    help="which rollouts to run: the insertion sub-skill, the full composite "
-                         "task, or both alternating")
+    ap.add_argument("--mode", default="both", choices=("subskill", "composite", "both", "stall"),
+                    help="'stall' = composite rollouts only, handing over on a measured stall")
+    ap.add_argument("--stall-steps", type=int, default=10)
+    ap.add_argument("--stage", default="insert", help="insert | stall (deployment start states)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args(argv)
@@ -264,7 +277,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     th.manual_seed(args.seed)
     np.random.seed(args.seed)
 
-    env = stage_env("insert", dr=True)
+    env = stage_env(args.stage, dr=True)
     teacher = InsertTeacher(env)
     student_net = load_student(Path(args.student))
     net = InsertNet()
@@ -289,13 +302,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     student_pol = make_policy(student_net)
     for rnd in range(1, args.rounds + 1):
         pol = policy_from(net)
-        before = evaluate_insert(net, args.eval_episodes, 60000 + 1000 * rnd)
+        before = evaluate_insert(net, args.eval_episodes, 60000 + 1000 * rnd, stage=args.stage)
         collected = 0
-        use_composite = (args.mode == "composite") or (args.mode == "both" and rnd % 2 == 0)
+        use_composite = (args.mode in ("composite", "stall")
+                         or (args.mode == "both" and rnd % 2 == 0))
         for i in range(args.episodes):
             if use_composite and full_env is not None:
                 _row, states, labels = rollout_composite(
-                    full_env, student_pol, pol, 60000 + 1000 * rnd + i, teacher, collect=True)
+                    full_env, student_pol, pol, 60000 + 1000 * rnd + i, teacher, collect=True,
+                    stall_steps=args.stall_steps)
             else:
                 _row, states, labels = rollout(env, pol, 60000 + 1000 * rnd + i, teacher,
                                                collect=True)
@@ -305,7 +320,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         obs_arr = np.stack(all_obs)
         act_arr = np.stack(all_act)
         loss = train_net(obs_arr, act_arr, net, args.epochs, args.lr)
-        after = evaluate_insert(net, args.eval_episodes, 70000 + 1000 * rnd)
+        after = evaluate_insert(net, args.eval_episodes, 70000 + 1000 * rnd, stage=args.stage)
         comp = (evaluate_composite(net, Path(args.student), 8, 80000 + 1000 * rnd)
                 if full_env is not None else {"success": -1, "episodes": 0,
                                               "depth_max_mm_mean": 0.0, "handoffs": 0})
@@ -335,8 +350,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     th.save({"state_dict": net.state_dict()}, out / "final_insert_skill.pt")
 
     # formal insert-skill evaluation + full-task composition
-    env = stage_env("insert", dr=True)
-    ins = evaluate_insert(net, args.final_episodes, 94000 + 3000)
+    env = stage_env(args.stage, dr=True)
+    ins = evaluate_insert(net, args.final_episodes, 94000 + 3000, stage=args.stage)
     env.close()
     print("[insert skill pose_dr] %d/%d  depth %.1f mm" % (ins["success"], ins["episodes"],
                                                            ins["depth_max_mm_mean"]), flush=True)

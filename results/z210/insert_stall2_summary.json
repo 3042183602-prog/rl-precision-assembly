@@ -1,0 +1,151 @@
+{
+ "student": "results/z28/dagger/round03/student_dagger_r3.pt",
+ "history": [
+  {
+   "round": 1,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 3671,
+   "collected": 3671,
+   "train_mse": 4.883644942310639e-05,
+   "before": 4,
+   "before_episodes": 16,
+   "after": 3,
+   "after_episodes": 16,
+   "after_depth_mm": 4.053383829540298
+  },
+  {
+   "round": 2,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 7553,
+   "collected": 3882,
+   "train_mse": 0.0003746987204067409,
+   "before": 4,
+   "before_episodes": 16,
+   "after": 0,
+   "after_episodes": 16,
+   "after_depth_mm": 2.2051012173720554
+  },
+  {
+   "round": 3,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 11974,
+   "collected": 4421,
+   "train_mse": 0.0002923464635387063,
+   "before": 3,
+   "before_episodes": 16,
+   "after": 2,
+   "after_episodes": 16,
+   "after_depth_mm": 6.608563020215012
+  },
+  {
+   "round": 4,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 16239,
+   "collected": 4265,
+   "train_mse": 0.00042412904440425336,
+   "before": 3,
+   "before_episodes": 16,
+   "after": 8,
+   "after_episodes": 16,
+   "after_depth_mm": 11.108068270299515
+  },
+  {
+   "round": 5,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 19330,
+   "collected": 3091,
+   "train_mse": 0.0010291627841070294,
+   "before": 8,
+   "before_episodes": 16,
+   "after": 4,
+   "after_episodes": 16,
+   "after_depth_mm": 5.693517610161111
+  },
+  {
+   "round": 6,
+   "mode": "subskill",
+   "composite": -1,
+   "composite_episodes": 0,
+   "composite_handoffs": 0,
+   "states": 23678,
+   "collected": 4348,
+   "train_mse": 0.0009269302245229483,
+   "before": 5,
+   "before_episodes": 16,
+   "after": 3,
+   "after_episodes": 16,
+   "after_depth_mm": 4.600363802865007
+  }
+ ],
+ "best": {
+  "success": 0.5,
+  "round": 4,
+  "insert_rate": 0.5,
+  "composite_rate": null,
+  "depth_mm": 11.108068270299515
+ },
+ "insert_skill": {
+  "episodes": 30,
+  "success": 8,
+  "rate": 0.26666666666666666,
+  "wilson": [
+   0.142,
+   0.444
+  ],
+  "steps_mean": 207.16666666666666,
+  "depth_max_mm_mean": 6.352492595579531
+ },
+ "full_nominal": {
+  "episodes": 30,
+  "success": 30,
+  "rate": 1.0,
+  "wilson": [
+   0.886,
+   1.0
+  ],
+  "steps_mean": 330.0,
+  "depth_max_mm_mean": 21.76841038862997
+ },
+ "full_pose_dr": {
+  "episodes": 30,
+  "success": 8,
+  "rate": 0.26666666666666666,
+  "wilson": [
+   0.142,
+   0.444
+  ],
+  "steps_mean": 427.96666666666664,
+  "depth_max_mm_mean": 6.263864164384073
+ },
+ "handoff_condition": "peg in jaws AND tip xy <= 6.0 mm AND peg above plate",
+ "config": {
+  "student": "results/z28/dagger/round03/student_dagger_r3.pt",
+  "rounds": 6,
+  "episodes": 20,
+  "epochs": 100,
+  "lr": 0.001,
+  "eval_episodes": 16,
+  "final_episodes": 30,
+  "init": "results/z29/insert_dagger2/final_insert_skill.pt",
+  "mode": "subskill",
+  "stall_steps": 10,
+  "stage": "stall",
+  "seed": 0,
+  "out": "results/z210/insert_stall2"
+ }
+}
