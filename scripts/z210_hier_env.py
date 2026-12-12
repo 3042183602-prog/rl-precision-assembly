@@ -91,6 +91,9 @@ class HierOptionEnv(gym.Env):
         self._prev_phi = 0.0
         self._last_option = 0
         self._option_t = 0.0
+        #: optional per-low-level-step frame capture for videos (25 fps = one frame per control step)
+        self.record_frames = False
+        self.frames: List[np.ndarray] = []
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -149,6 +152,8 @@ class HierOptionEnv(gym.Env):
         for k in range(budget):
             a = self._option_action(option, low, k)
             low, r, terminated, truncated, info = self.inner.step(a)
+            if self.record_frames:
+                self.frames.append(self.base.render())
             used += 1
             st = self.base._status()
             held = bool(st["in_gripper"]) and float(st["opening_m"]) < 0.045

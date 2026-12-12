@@ -1,0 +1,14 @@
+{
+ "file": "hier_pose_dr_failure_seed156315.mp4",
+ "seed": 156315,
+ "success": false,
+ "frames": 600,
+ "fps": 25,
+ "depth_mm": 0.0,
+ "tilt_deg": 89.99999983288131,
+ "options": {
+  "carry": 8,
+  "insert": 5,
+  "retreat": 34
+ }
+}

@@ -78,14 +78,21 @@ M2.9"第一轮 nominal 成功 / 最终 checkpoint nominal 失败"的记录在 `d
 
 `results/z210/videos/`（模型 `results/z210/hier4/best` + 技能 `results/z210/insert_stall4/best_insert_skill.pt`）：
 
-| 文件 | 结果 | 选项序列 |
-| --- | --- | --- |
-| hier_nominal_success_seed130000.mp4 | SUCCESS，深度 19.8 mm | carry×3 → insert×4 |
-| hier_pose_dr_success_seed130300.mp4 | SUCCESS，深度 19.8 mm | carry×3 → insert×3 |
-| hier_pose_dr_success_seed130303.mp4 | SUCCESS，深度 19.8 mm | carry×2 → insert×5 → retreat×1 |
-| hier_pose_dr_failure_seed130307.mp4 | FAILURE（保留，不剪） | carry×8 → insert×5 → retreat×34 |
+全部为**每个低层控制步渲染一帧**（control_dt 0.04 s）的连续 25 fps 视频，640×480，从真实 reset 开始：
 
-失败视频显示高层**学会了退避**（34 次 retreat）但没能恢复——这正是下一步要解决的问题。
+| 文件 | 时长 | 结果 | 选项序列 |
+| --- | --- | --- | --- |
+| hier_nominal_success_seed156000.mp4 | 4.9 s（122 帧） | SUCCESS，深度 19.8 mm | carry×3 → insert×4 |
+| hier_pose_dr_success_seed156300.mp4 | 5.2 s（129 帧） | SUCCESS，深度 19.8 mm | carry×4 → insert×3 |
+| hier_pose_dr_success_seed156303.mp4 | 8.9 s（223 帧） | SUCCESS，深度 19.8 mm | carry×3 → insert×8 → retreat×2 |
+| hier_pose_dr_success_seed156305.mp4 | 4.4 s（111 帧） | SUCCESS，深度 19.8 mm | carry×2 → insert×4 → retreat×1 |
+| hier_pose_dr_failure_seed156315.mp4 | 24.0 s（600 帧） | FAILURE（保留，不剪） | carry×8 → insert×5 → retreat×34 |
+
+失败视频（种子 156315）里高层**学会了退避**（34 次 retreat）但没能恢复，销被甩落（倾角 90°）——
+这正是 §7 要解决的问题。
+
+> 早期一版 z210_video.py 只在**每个选项**结束时渲染一帧，成功视频只有 6–8 帧（0.3 s）。已修正为
+> 每个低层控制步渲染一帧并重新生成，旧文件已删除；此处记录该缺陷以免被误读。
 
 ## 6. 复现
 

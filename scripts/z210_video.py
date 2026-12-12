@@ -1,6 +1,7 @@
-"""M2.10 video: the hierarchical policy (frozen carry + frozen insert + learned decision), full task.
+"""M2.10 videos: hierarchical policy (frozen carry + frozen insert + learned decision) on the full task.
 
-Continuous 25 fps from the real reset; the expert never acts.  A success and a failure are both kept.
+One frame per LOW-LEVEL control step (control_dt = 0.04 s) gives a true continuous 25 fps video from
+the real reset.  The expert never acts.  Successes and a failure are all kept.
 """
 import os, sys, json
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -15,35 +16,37 @@ from z210_hier_env import make_hier_env, OPTIONS
 OUT = Path("results/z210/videos")
 OUT.mkdir(parents=True, exist_ok=True)
 FPS = 25
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "results/z210/hier/best.zip"
+MODEL = sys.argv[1] if len(sys.argv) > 1 else "results/z210/hier4/best"
 
 model = PPO.load(MODEL, device="cpu")
 
 
 def run(seed, dr):
     env = make_hier_env("full", dr=dr)
-    b = env.base
-    b.render_mode = "rgb_array"
+    env.base.render_mode = "rgb_array"
     obs, info = env.reset(seed=seed)
-    frames, options, steps = [], [], 0
+    env.record_frames = True
+    env.frames = []
+    options, decisions = [], 0
     while True:
         action, _ = model.predict(obs, deterministic=True)
-        frames.append(b.render())
         obs, r, term, trunc, info = env.step(int(action))
         options.append(info.get("option", "?"))
-        steps += 1
+        decisions += 1
         if term or trunc:
             break
-    st = b._status()
+    frames = list(env.frames)
+    st = env.base._status()
     env.close()
-    return {"frames": frames, "steps": steps, "success": bool(info.get("success")),
+    return {"frames": frames, "decisions": decisions, "steps": len(frames),
+            "success": bool(info.get("success")),
             "depth_mm": 1000.0 * float(st["insert_depth_m"]), "tilt_deg": float(st["tilt_deg"]),
             "options": options}
 
 
 made = {}
-jobs = (("hier_nominal", 130000, False), ("hier_pose_dr", 130300, True),
-        ("hier_pose_dr", 130303, True), ("hier_pose_dr", 130307, True))
+jobs = (("hier_nominal", 156000, False), ("hier_pose_dr", 156300, True),
+        ("hier_pose_dr", 156303, True), ("hier_pose_dr", 156305, True))
 for name, seed, dr in jobs:
     out = run(seed, dr)
     label = "SUCCESS" if out["success"] else "FAILURE"
@@ -54,11 +57,13 @@ for name, seed, dr in jobs:
     w.close()
     counts = {o: out["options"].count(o) for o in OPTIONS}
     made[p.name] = {"policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
-                    "condition": "nominal" if not dr else "pose_dr",
-                    "seed": seed, "success": out["success"], "steps": out["steps"],
-                    "depth_mm": out["depth_mm"], "tilt_deg": out["tilt_deg"], "options": counts,
+                    "condition": "nominal" if not dr else "pose_dr", "seed": seed,
+                    "success": out["success"], "control_steps": out["steps"],
+                    "decisions": out["decisions"], "depth_mm": out["depth_mm"],
+                    "tilt_deg": out["tilt_deg"], "options": counts,
                     "frames": len(out["frames"]), "fps": FPS, "label": label,
-                    "note": "continuous from the original reset; expert never acts"}
-    print("%-16s %-7s seed %d steps %3d depth %5.1f options %s -> %s" % (
-        name, label, seed, out["steps"], out["depth_mm"], counts, p.name), flush=True)
+                    "note": "continuous 25 fps from the original reset; expert never acts"}
+    print("%-16s %-7s seed %d  %3d 控制步 / %2d 决策  %5.1f s  depth %5.1f mm  %s -> %s" % (
+        name, label, seed, out["steps"], out["decisions"], len(out["frames"]) / FPS,
+        out["depth_mm"], counts, p.name), flush=True)
 (OUT / "videos_z210.json").write_text(json.dumps(made, indent=1))

@@ -1,10 +1,11 @@
 {
- "hier_nominal_success_seed130000.mp4": {
+ "hier_nominal_success_seed156000.mp4": {
   "policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
   "condition": "nominal",
-  "seed": 130000,
+  "seed": 156000,
   "success": true,
-  "steps": 7,
+  "control_steps": 122,
+  "decisions": 7,
   "depth_mm": 19.809055262999586,
   "tilt_deg": 0.008980390905566496,
   "options": {
@@ -12,63 +13,66 @@
    "insert": 4,
    "retreat": 0
   },
-  "frames": 7,
+  "frames": 122,
   "fps": 25,
   "label": "SUCCESS",
-  "note": "continuous from the original reset; expert never acts"
+  "note": "continuous 25 fps from the original reset; expert never acts"
  },
- "hier_pose_dr_success_seed130300.mp4": {
+ "hier_pose_dr_success_seed156300.mp4": {
   "policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
   "condition": "pose_dr",
-  "seed": 130300,
+  "seed": 156300,
   "success": true,
-  "steps": 6,
-  "depth_mm": 19.80873704937447,
-  "tilt_deg": 0.007246142623271579,
+  "control_steps": 129,
+  "decisions": 7,
+  "depth_mm": 19.80888334195058,
+  "tilt_deg": 0.00781412122091826,
   "options": {
-   "carry": 3,
+   "carry": 4,
    "insert": 3,
    "retreat": 0
   },
-  "frames": 6,
+  "frames": 129,
   "fps": 25,
   "label": "SUCCESS",
-  "note": "continuous from the original reset; expert never acts"
+  "note": "continuous 25 fps from the original reset; expert never acts"
  },
- "hier_pose_dr_success_seed130303.mp4": {
+ "hier_pose_dr_success_seed156303.mp4": {
   "policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
   "condition": "pose_dr",
-  "seed": 130303,
+  "seed": 156303,
   "success": true,
-  "steps": 8,
-  "depth_mm": 19.807435589053178,
-  "tilt_deg": 0.014355944439103133,
+  "control_steps": 223,
+  "decisions": 13,
+  "depth_mm": 19.80962495114441,
+  "tilt_deg": 0.009713028796841936,
+  "options": {
+   "carry": 3,
+   "insert": 8,
+   "retreat": 2
+  },
+  "frames": 223,
+  "fps": 25,
+  "label": "SUCCESS",
+  "note": "continuous 25 fps from the original reset; expert never acts"
+ },
+ "hier_pose_dr_success_seed156305.mp4": {
+  "policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
+  "condition": "pose_dr",
+  "seed": 156305,
+  "success": true,
+  "control_steps": 111,
+  "decisions": 7,
+  "depth_mm": 19.809369186188697,
+  "tilt_deg": 0.01043294450804011,
   "options": {
    "carry": 2,
-   "insert": 5,
+   "insert": 4,
    "retreat": 1
   },
-  "frames": 8,
+  "frames": 111,
   "fps": 25,
   "label": "SUCCESS",
-  "note": "continuous from the original reset; expert never acts"
- },
- "hier_pose_dr_failure_seed130307.mp4": {
-  "policy": "hierarchical: frozen carry student + frozen insert skill + learned decision",
-  "condition": "pose_dr",
-  "seed": 130307,
-  "success": false,
-  "steps": 47,
-  "depth_mm": 0.0,
-  "tilt_deg": 89.99999987245087,
-  "options": {
-   "carry": 8,
-   "insert": 5,
-   "retreat": 34
-  },
-  "frames": 47,
-  "fps": 25,
-  "label": "FAILURE",
-  "note": "continuous from the original reset; expert never acts"
+  "note": "continuous 25 fps from the original reset; expert never acts"
  }
 }
