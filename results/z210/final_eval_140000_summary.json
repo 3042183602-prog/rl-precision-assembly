@@ -1,0 +1,28 @@
+{
+ "model": "results/z210/hier/best",
+ "test_seed": 140000,
+ "nominal": {
+  "episodes": 30,
+  "success": 30,
+  "rate": 1.0,
+  "wilson": [
+   0.886,
+   1.0
+  ],
+  "steps_mean": 7.0,
+  "depth_mm_mean": 19.80981517830482,
+  "retreats_mean": 0.0
+ },
+ "pose_dr": {
+  "episodes": 30,
+  "success": 17,
+  "rate": 0.5666666666666667,
+  "wilson": [
+   0.392,
+   0.726
+  ],
+  "steps_mean": 22.366666666666667,
+  "depth_mm_mean": 11.22526061925908,
+  "retreats_mean": 11.466666666666667
+ }
+}

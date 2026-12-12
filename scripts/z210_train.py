@@ -85,6 +85,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--resume", default="")
     ap.add_argument("--final-episodes", type=int, default=30)
+    ap.add_argument("--test-seed", type=int, default=130000)
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -101,13 +102,20 @@ def main(argv: Optional[List[str]] = None) -> int:
                     policy_kwargs={"net_arch": [128, 128]})
         print("[z210] high-level policy over %s" % (OPTIONS,), flush=True)
     history: List[Dict[str, Any]] = []
-    best = {"rate": -1.0, "step": 0}
+    # NEVER start the best-tracker from -1 on a resume: that would happily overwrite a good
+    # checkpoint with the first (possibly collapsed) evaluation.  Seed it with the loaded model.
+    seed_val = evaluate(model, args.eval_episodes, 125000, dr=True)
+    best = {"rate": seed_val["rate"], "step": int(model.num_timesteps),
+            "val_success": seed_val["success"], "val_episodes": seed_val["episodes"]}
+    model.save(str(out / "best"))
+    print("[z210] resume baseline val %d/%d (kept as the incumbent best)" % (
+        seed_val["success"], seed_val["episodes"]), flush=True)
     done = 0
     t0 = time.time()
     while done < args.steps:
         model.learn(total_timesteps=args.eval_every, reset_num_timesteps=False)
         done += args.eval_every
-        val = evaluate(model, args.eval_episodes, 76000, dr=True)
+        val = evaluate(model, args.eval_episodes, 125000, dr=True)   # held-out validation band
         history.append({"steps": int(model.num_timesteps), "val_success": val["success"],
                         "val_episodes": val["episodes"], "val_depth_mm": val["depth_mm_mean"],
                         "val_retreats": val["retreats_mean"], "decisions_mean": val["decisions_mean"]})
@@ -130,8 +138,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     best_model = PPO.load(str(out / "best"), device="cpu")
     summary: Dict[str, Any] = {"options": list(OPTIONS), "best": best, "history": history,
                                "config": vars(args)}
-    print("[z210] formal evaluation on FRESH seeds 120000+", flush=True)
-    for cond, dr, base in (("nominal", False, 120000), ("pose_dr", True, 120300)):
+    print("[z210] formal evaluation on FRESH seeds %d+" % args.test_seed, flush=True)
+    for cond, dr, base in (("nominal", False, int(args.test_seed)),
+                           ("pose_dr", True, int(args.test_seed) + 300)):
         res = evaluate(best_model, args.final_episodes, base, dr=dr)
         summary[cond] = {k: v for k, v in res.items() if k != "rows"}
         summary[cond + "_rows"] = res["rows"]

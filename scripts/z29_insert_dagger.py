@@ -269,6 +269,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="'stall' = composite rollouts only, handing over on a measured stall")
     ap.add_argument("--stall-steps", type=int, default=10)
     ap.add_argument("--stage", default="insert", help="insert | stall (deployment start states)")
+    ap.add_argument("--test-seed", type=int, default=120000,
+                    help="start of the UNTOUCHED test seeds for the final report")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args(argv)
@@ -351,11 +353,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # formal insert-skill evaluation + full-task composition
     env = stage_env(args.stage, dr=True)
-    ins = evaluate_insert(net, args.final_episodes, 94000 + 3000, stage=args.stage)
+    ins = evaluate_insert(net, args.final_episodes, int(args.test_seed) + 3000, stage=args.stage)
     env.close()
     print("[insert skill pose_dr] %d/%d  depth %.1f mm" % (ins["success"], ins["episodes"],
                                                            ins["depth_max_mm_mean"]), flush=True)
-    full = evaluate_full(net, Path(args.student), args.final_episodes, 94000)
+    full = evaluate_full(net, Path(args.student), args.final_episodes, int(args.test_seed))
     summary = {"student": args.student, "history": history, "best": best,
                "insert_skill": {k: v for k, v in ins.items() if k != "rows"},
                "full_nominal": {k: v for k, v in full["nominal"].items() if k != "rows"},

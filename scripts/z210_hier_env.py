@@ -42,12 +42,22 @@ from z28_pipeline import load_student, make_policy
 OPTIONS = ("carry", "insert", "retreat")
 OPTION_INDEX = {name: i for i, name in enumerate(OPTIONS)}
 OPTION_STEPS = 20          # low-level steps per option (0.8 s of control at 25 Hz)
-RETREAT_STEPS = 8          # the retreat primitive is shorter than a full option
-RETREAT_UP_RATE = 0.35     # a[2] during retreat: 0.35 x 10 mm/step = 3.5 mm/step -> 28 mm total
-HI_OBS_DIM = 43 + len(OPTIONS) + 1
+RETREAT_STEPS = 10         # retreat: 10 steps of lift (35 mm) and then a hold, jaws closed
+RETREAT_UP_RATE = 0.35     # a[2] during retreat: 0.35 x 10 mm/step = 3.5 mm/step
+#: the high level gets its own features on top of the 43-D state: the quantities the DECISION needs
+#: (how far the tip is off the bore, how tilted the peg is, whether it is held, how deep it is).  All
+#: of them are directly measurable in the deployed system; they are spelled out instead of being left
+#: for the network to re-derive from raw poses.
+HI_EXTRA = ("tip_err_m", "tilt_rad", "held", "depth_m")
+HI_OBS_DIM = 43 + len(OPTIONS) + 1 + len(HI_EXTRA)
 
-CARRY_STUDENT = "results/z28/dagger/round03/student_dagger_r3.pt"
-INSERT_SKILL = "results/z29/insert_dagger2/final_insert_skill.pt"
+CARRY_STUDENT = os.environ.get("Z210_CARRY_STUDENT",
+                               "results/z28/dagger/round03/student_dagger_r3.pt")
+#: M2.9's insert skill was trained on expert-hover start states; M2.10 retrained it on the deployment
+#: (carry-stall) distribution, which is what the high level actually faces.  Overridable so the same
+#: machinery can be run against either checkpoint for comparison.
+INSERT_SKILL = os.environ.get("Z210_INSERT_SKILL",
+                              "results/z210/insert_stall3/best_insert_skill.pt")
 
 
 def load_low_level(carry_path: str = CARRY_STUDENT, insert_path: str = INSERT_SKILL):
@@ -100,7 +110,12 @@ class HierOptionEnv(gym.Env):
     def _hi_obs(self, obs43: np.ndarray) -> np.ndarray:
         onehot = np.zeros(len(OPTIONS), np.float32)
         onehot[int(self._last_option)] = 1.0
-        return np.concatenate([np.asarray(obs43, np.float32), onehot,
+        st = self.base._status()
+        tip = float(np.linalg.norm(self.base.peg_tip_xy() - self.base.hole_xy))
+        held = 1.0 if (bool(st["in_gripper"]) and float(st["opening_m"]) < 0.045) else 0.0
+        extra = np.array([tip, float(np.radians(st["tilt_deg"])), held,
+                          float(st["insert_depth_m"])], np.float32)
+        return np.concatenate([np.asarray(obs43, np.float32), onehot, extra,
                                np.array([self._option_t / self.option_steps], np.float32)])
 
     # ------------------------------------------------------------------ gym API
@@ -116,8 +131,11 @@ class HierOptionEnv(gym.Env):
             return self.carry(obs)
         if option == OPTION_INDEX["insert"]:
             return self.insert(obs)
-        action = np.zeros(7, np.float32)          # retreat: straight up, jaws closed
-        action[2] = RETREAT_UP_RATE
+        # retreat: back the peg out of the bore (35 mm up) and then HOLD, jaws closed, so the insert
+        # skill can try a fresh approach from a clean hover; holding at the end (instead of drifting)
+        # is what makes "retreat then insert again" a meaningful recovery option
+        action = np.zeros(7, np.float32)
+        action[2] = RETREAT_UP_RATE if k < RETREAT_STEPS else 0.0
         action[6] = -1.0
         return action
 
